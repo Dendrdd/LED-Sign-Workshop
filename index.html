@@ -306,10 +306,15 @@ function getTextLayout(raw,x0,y0){
 }
 function showTextGuide(){
  grid.querySelectorAll(".pixel.guide").forEach(el=>el.classList.remove("guide"));
- const raw=document.getElementById("words").value;
+ const raw=document.getElementById("words").value.trim();
+ const info=document.getElementById("fitInfo");
+ if(!raw){
+   info.textContent="Enter a message to preview it in the custom compact pixel font. Text is centered automatically.";
+   document.getElementById("textPreview").textContent="Your text preview will appear here.";
+   return;
+ }
  const x0=+document.getElementById("textX").value,y0=+document.getElementById("textY").value;
  const layout=getTextLayout(raw,x0,y0);
- const info=document.getElementById("fitInfo");
  info.textContent=`${layout.fontMode==="compact"?"Custom compact pixel font":"Standard 3×5 font"} · ${layout.lines.length} line${layout.lines.length===1?"":"s"} · ${layout.widest}px wide${layout.centered?" · centered":""}${layout.fits?"":" — does not fit; shorten the wording or reposition it."}`;
  layout.pixels.forEach(([x,y])=>{if(x>=0&&x<W&&y>=0&&y<H)grid.children[y*W+x]?.classList.add("guide")});
 }
@@ -354,7 +359,7 @@ document.getElementById("centerText").addEventListener("change",syncTextCenterin
 syncTextCentering();
 ["words","textX","textY","fontSize"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{
  const layout=getTextLayout(document.getElementById("words").value,+document.getElementById("textX").value,+document.getElementById("textY").value);
- document.getElementById("textPreview").textContent=layout.lines.join("\\n")||"Your text preview will appear here.";
+ document.getElementById("textPreview").textContent=layout.lines.join("\n")||"Your text preview will appear here.";
  showTextGuide();
 }));
 document.getElementById("zoomIn").onclick=()=>setGridSize(cellSize+3);
