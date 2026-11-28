@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>32×16 LED Workshop</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2833;--line:#344654;--ink:#eef5fa;--muted:#a8bac7;--accent:#22d3ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+header{padding:14px 16px;background:#0b1218;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0}header small{color:var(--muted)}
+main{max-width:760px;margin:auto;padding:12px;display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit;color:var(--ink);background:#263744;border:1px solid #496071;border-radius:9px;padding:9px}
+button{touch-action:manipulation}button.active{background:#075b6a;border-color:var(--accent)}
+button.primary{background:#087f91;border-color:#22d3ee}
+#zoomWrap{width:100%;overflow:hidden;background:#000;border-radius:8px;padding:8px}
+#grid{display:grid;grid-template-columns:repeat(32,var(--cell,18px));grid-template-rows:repeat(16,var(--cell,18px));gap:1px;width:max-content;touch-action:none;background:#000;margin:auto}
+#gridScroller{overflow:auto;max-width:100%;background:#000;border-radius:6px;touch-action:pan-x pan-y}
+.pixel{width:var(--cell,18px);height:var(--cell,18px);background:#000;border-radius:1px;position:relative}
+.pixel.guide:after{content:"";position:absolute;inset:1px;background:var(--guide-color,#00d9ef);opacity:.72;outline:1px solid #fff;pointer-events:none}
+#gridHelp{font-size:12px;color:var(--muted);margin-top:7px}
+#textPreview{background:#0b1218;border:1px dashed #587080;border-radius:8px;padding:8px;min-height:36px;color:var(--accent);font:12px monospace;white-space:pre;overflow:auto}
+#palette{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.swatch{width:34px;height:34px;padding:0;border:2px solid #738795;border-radius:8px}
+.swatch.selected{outline:3px solid var(--accent);outline-offset:2px}
+label{color:var(--muted);font-size:13px}input[type=color]{width:42px;height:38px;padding:2px}
+input[type=range]{padding:0;accent-color:var(--accent)}
+input[type=text]{min-width:0;flex:1}
+#frames{display:flex;gap:7px;overflow-x:auto;padding:6px 0}
+.thumb{min-width:58px;font-size:12px}
+.note{color:var(--muted);font-size:12px;line-height:1.4}
+canvas.preview{width:100%;height:auto;image-rendering:pixelated;background:#000;border-radius:6px}
+button:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<header><h1>32×16 LED Workshop</h1><small>Touch-first pixel editor · exact native canvas</small></header>
+<main>
+<section class="panel">
+ <div class="row" style="justify-content:space-between"><strong>Artwork</strong><span class="note">32 × 16 pixels</span></div>
+ <div id="zoomWrap"><div id="gridScroller"><div id="grid" aria-label="32 by 16 pixel drawing grid"></div></div><div id="gridHelp">Pinch/scroll to inspect the grid. Tap or drag to draw.</div></div>
+ <div class="row" style="margin-top:8px"><label>Grid size</label><button id="zoomOut">−</button><button id="zoomIn">+</button><button id="fitGrid">Fit screen</button></div>
+ <div class="row" style="margin-top:10px">
+  <button id="draw" class="active">Draw</button><button id="erase">Erase</button><button id="fill">Fill</button><button id="undo">Undo</button><button id="clear">Clear</button>
+ </div>
+ <div id="palette"></div>
+ <div class="row" style="margin-top:10px"><label>Custom color</label><input id="custom" type="color" value="#00d9ef"><button id="useCustom">Use color</button></div>
+</section>
+<section class="panel">
+ <strong>Pixel text</strong>
+ <div class="row" style="margin-top:9px">
+  <input id="words" type="text" maxlength="20" placeholder="Type short text">
+  <select id="fontSize">
+   <option value="auto">Auto-fit (recommended)</option>
+   <option value="condensed">Narrow letters · one line</option>
+   <option value="two">Two lines</option>
+   <option value="standard">Standard 3×5</option>
+  </select>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <label>Text color <span id="textColorName">selected color</span></label>
+  <label>X <input id="textX" type="number" min="0" max="31" value="0" style="width:62px"></label>
+  <label>Y <input id="textY" type="number" min="0" max="15" value="0" style="width:62px"></label>
+  <button id="placeText" class="primary">Choose position</button>
+ </div>
+ <div id="textPreview">Your text preview will appear here.</div>
+ <p class="note" id="fitInfo">Auto-fit will use narrow lettering first, then wrap into two lines if needed.</p>
+ <p class="note" id="placementHelp">Type your words, then tap Choose position. Tap a spot on the grid to place the text there. You can also adjust X and Y numbers.</p>
+</section>
+<section class="panel">
+ <div class="row" style="justify-content:space-between"><strong>Animation</strong><span class="note" id="frameCount">1 frame</span></div>
+ <div id="frames"></div>
+ <div class="row">
+  <button id="addFrame">+ Frame</button><button id="duplicate">Duplicate</button><button id="deleteFrame">Delete</button><button id="play">▶ Preview</button>
+ </div>
+ <div class="row" style="margin-top:9px">
+  <label>Frame hold <input id="duration" type="number" min="50" max="5000" step="50" value="500" style="width:90px"> ms</label>
+  <label>Preview scale <input id="scale" type="range" min="8" max="24" value="16"></label>
+ </div>
+ <canvas id="preview" class="preview" width="512" height="256"></canvas>
+</section>
+<section class="panel">
+ <strong>Export</strong>
+ <div class="row" style="margin-top:9px">
+  <button id="exportPng" class="primary">Save current PNG</button>
+  <button id="exportGif" class="primary">Save animated GIF</button>
+  <button id="saveProject">Download project</button>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <input id="projectName" type="text" placeholder="Name this sign (e.g. Happy Holidays)">
+  <button id="saveLibrary" class="primary">Save to library</button>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <select id="projectLibrary" style="flex:1;min-width:130px"><option value="">Saved signs on this phone</option></select>
+  <button id="openLibrary">Open</button><button id="deleteLibrary">Delete</button>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <label style="display:inline-flex;align-items:center;gap:5px">Import project file <input id="loadProject" type="file" accept=".json,application/json" style="max-width:170px"></label>
+ </div>
+ <p class="note">PNG and GIF frames are encoded at exactly 32×16 pixels. GIF export repeats each frame according to its hold time.</p>
+</section>
+</main>
+<script>
+const W=32,H=16,BLACK="#000000";
+const colors=["#000000","#ffffff","#00d9ef","#ffe02a","#ff3b55","#246bff","#27df65","#ff941f","#b65cff","#ff79c6","#8b9ba7","#6b4423"];
+const font3={
+"A":["010","101","111","101","101"],"B":["110","101","110","101","110"],"C":["011","100","100","100","011"],
+"D":["110","101","101","101","110"],"E":["111","100","110","100","111"],"F":["111","100","110","100","100"],
+"G":["011","100","101","101","011"],"H":["101","101","111","101","101"],"I":["111","010","010","010","111"],
+"J":["001","001","001","101","010"],"K":["101","101","110","101","101"],"L":["100","100","100","100","111"],
+"M":["101","111","111","101","101"],"N":["101","111","111","111","101"],"O":["010","101","101","101","010"],
+"P":["110","101","110","100","100"],"Q":["010","101","101","111","011"],"R":["110","101","110","101","101"],
+"S":["011","100","010","001","110"],"T":["111","010","010","010","010"],"U":["101","101","101","101","111"],
+"V":["101","101","101","101","010"],"W":["101","101","111","111","101"],"X":["101","101","010","101","101"],
+"Y":["101","101","010","010","010"],"Z":["111","001","010","100","111"],
+"0":["111","101","101","101","111"],"1":["010","110","010","010","111"],"2":["110","001","010","100","111"],
+"3":["110","001","010","001","110"],"4":["101","101","111","001","001"],"5":["111","100","110","001","110"],
+"6":["011","100","110","101","010"],"7":["111","001","010","010","010"],"8":["010","101","010","101","010"],
+"9":["010","101","011","001","110"]," ":["000","000","000","000","000"],"!":["1","1","1","0","1"],".":["0","0","0","0","1"],"-":["000","000","111","000","000"]
+};
+let frames=[Array(W*H).fill(BLACK)],durations=[500],active=0,tool="draw",color="#00d9ef",undoStack=[],playing=false,playTimer=null;
+const grid=document.getElementById("grid"),preview=document.getElementById("preview"),ctx=preview.getContext("2d");
+ctx.imageSmoothingEnabled=false;
+function snapshot(){undoStack.push(frames[active].slice());if(undoStack.length>40)undoStack.shift()}
+function drawGrid(){
+ grid.innerHTML="";
+ frames[active].forEach((c,i)=>{let d=document.createElement("div");d.className="pixel";d.style.background=c;d.dataset.i=i;grid.appendChild(d)});
+ document.getElementById("frameCount").textContent=`${frames.length} frame${frames.length===1?"":"s"} · frame ${active+1}`;
+ renderPreview();renderFrames();
+}
+function renderPreview(){
+ const scale=Number(document.getElementById("scale").value);preview.width=W*scale;preview.height=H*scale;ctx.imageSmoothingEnabled=false;
+ frames[active].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect((i%W)*scale,Math.floor(i/W)*scale,scale,scale)});
+}
+function renderFrames(){
+ const el=document.getElementById("frames");el.innerHTML="";
+ frames.forEach((f,i)=>{let b=document.createElement("button");b.className="thumb"+(i===active?" active":"");b.textContent=`Frame ${i+1}`;b.onclick=()=>{active=i;undoStack=[];document.getElementById("duration").value=durations[i];drawGrid()};el.appendChild(b)});
+}
+function setPixel(i,c){if(i<0||i>=W*H)return;frames[active][i]=c;let el=grid.children[i];if(el)el.style.background=c;renderPreview()}
+let drawing=false,changed=false,placingText=false,cellSize=18;
+function setGridSize(n){cellSize=Math.max(10,Math.min(30,n));grid.style.setProperty("--cell",cellSize+"px")}
+function cellFromPoint(e){let el=document.elementFromPoint(e.clientX,e.clientY);return el?.classList.contains("pixel")?Number(el.dataset.i):-1}
+function makeNarrowGlyph(g){
+ // Compress each 3-column glyph to 2 columns by merging adjacent strokes.
+ return g.map(row=>((row[0]==="1"||row[1]==="1")?"1":"0")+(row[2]||"0"));
+}
+function getTextLayout(raw,x0,y0){
+ const text=raw.toUpperCase().trim().replace(/\s+/g," ");
+ const mode=document.getElementById("fontSize").value;
+ const words=text.split(" ").filter(Boolean);
+ const standardWidth=str=>str.split("").reduce((n,ch)=>n+(font3[ch]||font3[" "])[0].length+1,0)-1;
+ const narrowWidth=str=>str.length?str.length*3-1:0; // 2 pixels + 1 gap per character
+ let narrowText=text.replace(/ /g," ");
+ let lines=[text],fontMode="standard",lineGap=1;
+ if(mode==="condensed"){fontMode="narrow";lines=[text]}
+ else if(mode==="two"){fontMode="narrow";lines=words.length>1?[]:[text];if(words.length>1){let half=Math.ceil(words.length/2);lines=[words.slice(0,half).join(" "),words.slice(half).join(" ")]}}
+ else if(mode==="standard"){fontMode="standard";lines=[text]}
+ else {
+   fontMode="narrow";
+   if(narrowWidth(text)<=W-x0) lines=[text];
+   else if(words.length>1){
+     lines=[];let current="";
+     for(const word of words){
+       const candidate=current?current+" "+word:word;
+       if(current && narrowWidth(candidate)>W-x0){lines.push(current);current=word}else current=candidate;
+     }
+     if(current)lines.push(current);
+   } else lines=[text];
+   if(lines.some(line=>narrowWidth(line)>W-x0)){
+     fontMode="standard";lines=[text];
+     if(standardWidth(text)>W-x0 && words.length>1){
+       lines=[];let current="";
+       for(const word of words){
+         const candidate=current?current+" "+word:word;
+         if(current && standardWidth(candidate)>W-x0){lines.push(current);current=word}else current=candidate;
+       }
+       if(current)lines.push(current);
+     }
+   }
+ }
+ const rows=fontMode==="narrow"?5:5;
+ const result=[];
+ lines.forEach((line,li)=>{
+   let x=x0,y=y0+li*6;
+   for(const ch of line){
+     const g=fontMode==="narrow"?makeNarrowGlyph(font3[ch]||font3[" "]):(font3[ch]||font3[" "]);
+     for(let yy=0;yy<g.length;yy++)for(let xx=0;xx<g[yy].length;xx++){
+       if(g[yy][xx]==="1")result.push([x+xx,y+yy]);
+     }
+     x+=g[0].length+1;
+   }
+ });
+ const widest=lines.reduce((m,line)=>Math.max(m,(fontMode==="narrow"?narrowWidth(line):standardWidth(line))),0);
+ const fits=lines.length<=2 && y0+lines.length*6-1<H && x0+widest<=W;
+ return {pixels:result,lines,fontMode,fits,widest,height:lines.length*6-1};
+}
+function showTextGuide(){
+ grid.querySelectorAll(".pixel.guide").forEach(el=>el.classList.remove("guide"));
+ const raw=document.getElementById("words").value;
+ const x0=+document.getElementById("textX").value,y0=+document.getElementById("textY").value;
+ const layout=getTextLayout(raw,x0,y0);
+ const info=document.getElementById("fitInfo");
+ info.textContent=`${layout.fontMode==="narrow"?"Narrow 2-pixel letters":"Standard 3-pixel letters"} · ${layout.lines.length} line${layout.lines.length===1?"":"s"} · ${layout.widest}px wide${layout.fits?"":" — does not fit; move it left/up or shorten the text."}`;
+ layout.pixels.forEach(([x,y])=>{if(x>=0&&x<W&&y>=0&&y<H)grid.children[y*W+x]?.classList.add("guide")});
+}
+
+function paintAt(e){let el=document.elementFromPoint(e.clientX,e.clientY);if(!el?.classList.contains("pixel"))return;if(placingText){let i=Number(el.dataset.i);document.getElementById("textX").value=i%W;document.getElementById("textY").value=Math.floor(i/W);showTextGuide();return}if(!changed){snapshot();changed=true}let i=Number(el.dataset.i);if(tool==="fill"){let old=frames[active][i];if(old===color)return;let a=[i],seen=new Set([i]);while(a.length){let n=a.pop();if(frames[active][n]!==old)continue;frames[active][n]=color;let x=n%W,y=Math.floor(n/W);[x>0?n-1:-1,x<W-1?n+1:-1,y>0?n-W:-1,y<H-1?n+W:-1].forEach(q=>{if(q>=0&&!seen.has(q)&&frames[active][q]===old){seen.add(q);a.push(q)}})}drawGrid();return}setPixel(i,tool==="erase"?BLACK:color)}
+grid.addEventListener("pointerdown",e=>{if(placingText){grid.setPointerCapture(e.pointerId);drawing=true;paintAt(e);return}drawing=true;changed=false;grid.setPointerCapture(e.pointerId);paintAt(e)});
+grid.addEventListener("pointermove",e=>{if(drawing&&(placingText||tool!=="fill"))paintAt(e)});
+grid.addEventListener("pointerup",()=>{drawing=false;changed=false});
+grid.addEventListener("pointercancel",()=>{drawing=false;changed=false});
+document.querySelectorAll("#draw,#erase,#fill").forEach(b=>b.onclick=()=>{tool=b.id;document.querySelectorAll("#draw,#erase,#fill").forEach(x=>x.classList.toggle("active",x.id===tool))});
+document.getElementById("undo").onclick=()=>{if(undoStack.length){frames[active]=undoStack.pop();drawGrid()}};
+document.getElementById("clear").onclick=()=>{snapshot();frames[active]=Array(W*H).fill(BLACK);drawGrid()};
+function setColor(c){color=c;document.documentElement.style.setProperty("--guide-color",c);document.getElementById("textColorName").textContent=c;document.querySelectorAll(".swatch").forEach(b=>b.classList.toggle("selected",b.dataset.c===c));showTextGuide?.()}
+const pal=document.getElementById("palette");colors.forEach(c=>{let b=document.createElement("button");b.className="swatch";b.style.background=c;b.dataset.c=c;b.title=c;b.onclick=()=>setColor(c);pal.appendChild(b)});setColor(color);
+document.getElementById("useCustom").onclick=()=>setColor(document.getElementById("custom").value);
+function commitText(){
+ let text=document.getElementById("words").value.trim();
+ if(!text)return;
+ let x0=+document.getElementById("textX").value,y0=+document.getElementById("textY").value;
+ const layout=getTextLayout(text,x0,y0);
+ if(!layout.fits){alert("That text still doesn't fit in the available 32×16 area. Move the starting position left or up, or shorten the wording.");return}
+ snapshot();
+ layout.pixels.forEach(([x,y])=>{if(x>=0&&x<W&&y>=0&&y<H)frames[active][y*W+x]=color});
+ placingText=false;document.getElementById("placeText").textContent="Choose position";document.getElementById("placementHelp").textContent="Text placed. Change the words or choose another position to add more.";drawGrid()
+}
+
+document.getElementById("placeText").onclick=()=>{
+ let text=document.getElementById("words").value.trim();
+ if(!text){alert("Type your text first.");return}
+ if(placingText){commitText();return}
+ placingText=true;tool="draw";document.getElementById("draw").classList.add("active");document.getElementById("erase").classList.remove("active");document.getElementById("fill").classList.remove("active");
+ document.getElementById("placeText").textContent="Confirm placement";document.getElementById("placementHelp").textContent="Tap the top-left pixel where the letters should begin. The colored ghost shows exactly where the letters will go. Tap Confirm placement when ready.";
+ showTextGuide()
+};
+["words","textX","textY","fontSize"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{let v=document.getElementById("words").value.toUpperCase();const layout=getTextLayout(v,+document.getElementById("textX").value,+document.getElementById("textY").value);document.getElementById("textPreview").textContent=layout.lines.join("\\n")||"Your text preview will appear here.";showTextGuide()}));
+document.getElementById("zoomIn").onclick=()=>setGridSize(cellSize+3);
+document.getElementById("zoomOut").onclick=()=>setGridSize(cellSize-3);
+document.getElementById("fitGrid").onclick=()=>setGridSize(Math.max(10,Math.floor((document.getElementById("gridScroller").clientWidth-4)/32)));
+setGridSize(18);
+document.getElementById("duration").onchange=e=>durations[active]=Math.max(50,Math.min(5000,+e.target.value||500));
+document.getElementById("scale").oninput=renderPreview;
+document.getElementById("addFrame").onclick=()=>{frames.splice(active+1,0,frames[active].slice());durations.splice(active+1,0,durations[active]);active++;drawGrid()};
+document.getElementById("duplicate").onclick=()=>{frames.splice(active+1,0,frames[active].slice());durations.splice(active+1,0,durations[active]);active++;drawGrid()};
+document.getElementById("deleteFrame").onclick=()=>{if(frames.length===1)return;frames.splice(active,1);durations.splice(active,1);active=Math.max(0,active-1);drawGrid()};
+document.getElementById("play").onclick=()=>{if(playing){clearTimeout(playTimer);playing=false;document.getElementById("play").textContent="▶ Preview";return}playing=true;document.getElementById("play").textContent="■ Stop";let step=()=>{if(!playing)return;active=(active+1)%frames.length;drawGrid();playTimer=setTimeout(step,durations[active])};step()};
+function download(blob,name){let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+document.getElementById("exportPng").onclick=()=>{let c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");frames[active].forEach((v,i)=>{x.fillStyle=v;x.fillRect(i%W,Math.floor(i/W),1,1)});c.toBlob(b=>download(b,"led-32x16.png"))};
+function projectData(){return {width:W,height:H,frames,durations}}
+document.getElementById("saveProject").onclick=()=>download(new Blob([JSON.stringify(projectData())],{type:"application/json"}),"led-workshop-project.json");
+const LIBKEY="ledWorkshop32x16Library";
+function getLibrary(){try{return JSON.parse(localStorage.getItem(LIBKEY)||"{}")}catch{return {}}}
+function refreshLibrary(selectName=""){let lib=getLibrary(),sel=document.getElementById("projectLibrary");sel.innerHTML='<option value="">Saved signs on this phone</option>';Object.keys(lib).sort().forEach(name=>{let o=document.createElement("option");o.value=name;o.textContent=name;sel.appendChild(o)});if(selectName)sel.value=selectName}
+document.getElementById("saveLibrary").onclick=()=>{let name=document.getElementById("projectName").value.trim();if(!name){alert("Give this sign a name first.");return}let lib=getLibrary();lib[name]=projectData();try{localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary(name);alert("Saved to this phone's browser library.")}catch{alert("The browser couldn't save this project. Use Download project as a backup.")}};
+document.getElementById("openLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value,lib=getLibrary();if(!name||!lib[name])return;let j=lib[name];frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()};
+document.getElementById("deleteLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value;if(!name)return;let lib=getLibrary();delete lib[name];localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary();};
+refreshLibrary();
+document.getElementById("loadProject").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text());if(j.width!==W||j.height!==H||!Array.isArray(j.frames)||j.frames.some(a=>a.length!==W*H))throw Error();frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()}catch{alert("That project is not a valid 32×16 workshop file.")}};
+/* Minimal GIF89a encoder with a fixed 256-color RGB palette and LZW compression. */
+function gifEncode(){
+ const palette=Array.from({length:256},(_,i)=>[i,i,i]); // replaced below by deterministic 3-3-2 palette
+ const pal=[];for(let i=0;i<256;i++){let r=(i>>5)&7,g=(i>>2)&7,b=i&3;pal.push(Math.round(r*255/7),Math.round(g*255/7),Math.round(b*255/3))}
+ const idxFrame=f=>f.map(hex=>{let n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (Math.round(r*7/255)<<5)|(Math.round(g*7/255)<<2)|Math.round(b*3/255)});
+ const bytes=[];const push=(...v)=>bytes.push(...v);
+ const str=s=>{for(let i=0;i<s.length;i++)push(s.charCodeAt(i))};
+ str("GIF89a");push(W&255,W>>8,H&255,H>>8,0xF7,0,0);push(...pal);
+ // Netscape loop extension
+ push(0x21,0xFF,11);str("NETSCAPE2.0");push(3,1,0,0,0);
+ frames.forEach((f,fi)=>{
+  let delay=Math.max(2,Math.round(durations[fi]/10));
+  push(0x21,0xF9,4,0x04,delay&255,delay>>8,0,0);
+  push(0x2C,0,0,0,0,W,0,H,0,0);
+  const min=8,clear=1<<min,end=clear+1;let dict=new Map();let codeSize=min+1,next=end+1;
+  let codes=[clear],data=idxFrame(f),prefix=data[0];
+  for(let k=1;k<data.length;k++){let sym=data[k],key=prefix+","+sym;if(dict.has(key)){prefix=dict.get(key)}else{codes.push(prefix);if(next<4096){dict.set(key,next++);if(next===(1<<codeSize)&&codeSize<12)codeSize++}else{codes.push(clear);dict.clear();codeSize=min+1;next=end+1}prefix=sym}}
+  codes.push(prefix,end);
+  // Re-encode codes with matching code-width transitions
+  let packed=[],acc=0,bits=0;dict.clear();codeSize=min+1;next=end+1;let old=null;
+  function emit(code){acc|=code<<bits;bits+=codeSize;while(bits>=8){packed.push(acc&255);acc>>=8;bits-=8}}
+  for(let ci=0;ci<codes.length;ci++){let code=codes[ci];emit(code);if(code===clear){dict.clear();codeSize=min+1;next=end+1;old=null;continue}if(code===end)break;if(old!==null){if(next<4096){next++;if(next===(1<<codeSize)&&codeSize<12)codeSize++}else{}}old=code}
+  if(bits>0)packed.push(acc&255);
+  push(min);for(let i=0;i<packed.length;i+=255){let chunk=packed.slice(i,i+255);push(chunk.length,...chunk)}push(0);
+ });
+ push(0x3B);return new Blob([new Uint8Array(bytes)],{type:"image/gif"});
+}
+document.getElementById("exportGif").onclick=()=>download(gifEncode(),"led-animation-32x16.gif");
+drawGrid();
+</script>
+<script>
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=document.getElementById('pwaInstall');if(b)b.hidden=false});
+window.addEventListener('appinstalled',()=>{const b=document.getElementById('pwaInstall');if(b)b.textContent='Installed'});
+if('serviceWorker' in navigator && location.protocol==='https:') window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));
+</script><div style="position:sticky;bottom:0;padding:8px;background:#0b1218;text-align:center"><button id="pwaInstall" hidden style="padding:10px 18px;background:#087f91;color:white;border:1px solid #22d3ee;border-radius:9px" onclick="if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.then(()=>deferredInstall=null)}else alert('In Android Chrome, open the browser menu and choose Install app or Add to Home screen.')">＋ Install LED Sign Workshop</button><span style="font-size:12px;color:#a8bac7">Use your browser menu → Install app if no install button appears.</span></div></body>
+</html>
