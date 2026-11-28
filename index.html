@@ -71,6 +71,20 @@ button,select,input{min-height:42px}
   .row button{padding:9px 10px}
 }
 
+
+/* Hard fit for narrow mobile screens */
+@media(max-width:700px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  main{width:100%;max-width:100%;margin:0;padding:8px}
+  .panel{min-width:0;width:100%}
+  #zoomWrap{min-width:0;width:100%;overflow:hidden}
+  #gridScroller{display:block;width:100%;max-width:100%;overflow:hidden}
+  #grid{width:max-content;max-width:100%;margin:0 auto}
+  .row{min-width:0;max-width:100%;flex-wrap:wrap}
+  .row>*{min-width:0}
+  #words,#fontSize,#projectName,#projectLibrary{width:100%;max-width:100%;flex:1 1 100%}
+}
+
 </style>
 </head>
 <body>
@@ -167,6 +181,7 @@ function drawGrid(){
  frames[active].forEach((c,i)=>{let d=document.createElement("div");d.className="pixel";d.style.background=c;d.dataset.i=i;grid.appendChild(d)});
  document.getElementById("frameCount").textContent=`${frames.length} frame${frames.length===1?"":"s"} · frame ${active+1}`;
  renderPreview();renderFrames();
+ if(window.matchMedia("(max-width:700px)").matches) requestAnimationFrame(fitGridToWidth);
 }
 function renderPreview(){
  const scale=Number(document.getElementById("scale").value);preview.width=W*scale;preview.height=H*scale;ctx.imageSmoothingEnabled=false;
@@ -277,7 +292,12 @@ document.getElementById("placeText").onclick=()=>{
 ["words","textX","textY","fontSize"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{let v=document.getElementById("words").value.toUpperCase();const layout=getTextLayout(v,+document.getElementById("textX").value,+document.getElementById("textY").value);document.getElementById("textPreview").textContent=layout.lines.join("\\n")||"Your text preview will appear here.";showTextGuide()}));
 document.getElementById("zoomIn").onclick=()=>setGridSize(cellSize+3);
 document.getElementById("zoomOut").onclick=()=>setGridSize(cellSize-3);
-function fitGridToWidth(){const available=document.getElementById("gridScroller").clientWidth;setGridSize(Math.floor((available-(W-1))/W))}
+function fitGridToWidth(){
+ const viewport=Math.min(window.innerWidth||360,document.documentElement.clientWidth||360);
+ const available=Math.max(223,viewport-56);
+ const cell=Math.floor((available-(W-1))/W);
+ setGridSize(Math.max(6,Math.min(18,cell)));
+}
 document.getElementById("fitGrid").onclick=fitGridToWidth;
 if(window.matchMedia("(max-width:700px)").matches){fitGridToWidth()}else{setGridSize(18)}
 window.addEventListener("resize",()=>{if(window.matchMedia("(max-width:700px)").matches)fitGridToWidth()});
