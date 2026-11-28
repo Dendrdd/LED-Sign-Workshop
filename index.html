@@ -30,6 +30,13 @@ button.primary{background:#087f91;border-color:#22d3ee}
 .swatch.selected{outline:3px solid var(--accent);outline-offset:2px}
 label{color:var(--muted);font-size:13px}input[type=color]{width:42px;height:38px;padding:2px}
 input[type=range]{padding:0;accent-color:var(--accent)}
+/* Clear compact pixel font preview */
+
+input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--accent);vertical-align:middle}
+.center-option{display:flex;align-items:center;gap:9px;margin:10px 0 4px;color:var(--ink);font-size:15px}
+input:disabled{opacity:.45}
+.pixel.guide:after{content:"";position:absolute;inset:0;background:var(--guide-color,#00d9ef);opacity:1;outline:none;pointer-events:none}
+
 input[type=text]{min-width:0;flex:1}
 #frames{display:flex;gap:7px;overflow-x:auto;padding:6px 0}
 .thumb{min-width:58px;font-size:12px}
@@ -106,11 +113,12 @@ button,select,input{min-height:42px}
   <input id="words" type="text" maxlength="20" placeholder="Type short text">
   <select id="fontSize">
    <option value="auto">Auto-fit (recommended)</option>
-   <option value="condensed">Narrow letters · one line</option>
-   <option value="two">Two lines</option>
+   <option value="condensed">Compact clear letters · one line</option>
+   <option value="two">Compact clear letters · two lines</option>
    <option value="standard">Standard 3×5</option>
   </select>
  </div>
+ <label class="center-option"><input id="centerText" type="checkbox" checked> Center text automatically</label>
  <div class="row" style="margin-top:8px">
   <label>Text color <span id="textColorName">selected color</span></label>
   <label>X <input id="textX" type="number" min="0" max="31" value="0" style="width:62px"></label>
@@ -195,59 +203,106 @@ function setPixel(i,c){if(i<0||i>=W*H)return;frames[active][i]=c;let el=grid.chi
 let drawing=false,changed=false,placingText=false,cellSize=18;
 function setGridSize(n){cellSize=Math.max(6,Math.min(30,n));grid.style.setProperty("--cell",cellSize+"px")}
 function cellFromPoint(e){let el=document.elementFromPoint(e.clientX,e.clientY);return el?.classList.contains("pixel")?Number(el.dataset.i):-1}
-function makeNarrowGlyph(g){
- // Compress each 3-column glyph to 2 columns by merging adjacent strokes.
- return g.map(row=>((row[0]==="1"||row[1]==="1")?"1":"0")+(row[2]||"0"));
+const fontCompact={
+"A":["010","101","111","101","101"],
+"B":["11","10","11","10","11"],
+"C":["11","10","10","10","11"],
+"D":["110","101","101","101","110"],
+"E":["11","10","11","10","11"],
+"F":["11","10","11","10","10"],
+"G":["11","10","11","01","11"],
+"H":["101","101","111","101","101"],
+"I":["1","1","1","1","1"],
+"J":["01","01","01","11","10"],
+"K":["101","101","110","101","101"],
+"L":["10","10","10","10","11"],
+"M":["101","111","111","101","101"],
+"N":["101","111","111","111","101"],
+"O":["010","101","101","101","010"],
+"P":["110","101","110","100","100"],
+"Q":["010","101","101","111","011"],
+"R":["110","101","110","101","101"],
+"S":["11","10","11","01","11"],
+"T":["111","010","010","010","010"],
+"U":["101","101","101","101","111"],
+"V":["101","101","101","101","010"],
+"W":["101","101","111","111","101"],
+"X":["101","101","010","101","101"],
+"Y":["101","101","010","010","010"],
+"Z":["111","001","010","100","111"],
+"0":["111","101","101","101","111"],
+"1":["1","1","1","1","1"],
+"2":["110","001","010","100","111"],
+"3":["110","001","010","001","110"],
+"4":["101","101","111","001","001"],
+"5":["111","100","110","001","110"],
+"6":["011","100","110","101","010"],
+"7":["111","001","010","010","010"],
+"8":["010","101","010","101","010"],
+"9":["010","101","011","001","110"],
+" ":["00","00","00","00","00"],
+"!":["1","1","1","0","1"],
+".":["0","0","0","0","1"],
+"-":["111","000","000","000","000"],
+"?":["110","001","010","000","010"],
+":":["0","1","0","1","0"],
+"'":["1","1","0","0","0"]
+};
+function getGlyph(ch,fontMode){
+ return fontMode==="compact"?(fontCompact[ch]||fontCompact["?"]):(font3[ch]||font3[" "]);
+}
+function measureTextLine(line,fontMode){
+ let width=0;
+ for(let i=0;i<line.length;i++){
+   width+=getGlyph(line[i],fontMode)[0].length;
+   if(i<line.length-1)width++;
+ }
+ return width;
+}
+function wrapTextWords(text,fontMode){
+ const words=text.split(" ").filter(Boolean);
+ const lines=[];
+ let current="";
+ for(const word of words){
+   const candidate=current?current+" "+word:word;
+   if(current && measureTextLine(candidate,fontMode)>W){
+     lines.push(current);
+     current=word;
+   }else current=candidate;
+ }
+ if(current)lines.push(current);
+ return lines;
 }
 function getTextLayout(raw,x0,y0){
  const text=raw.toUpperCase().trim().replace(/\s+/g," ");
  const mode=document.getElementById("fontSize").value;
- const words=text.split(" ").filter(Boolean);
- const standardWidth=str=>str.split("").reduce((n,ch)=>n+(font3[ch]||font3[" "])[0].length+1,0)-1;
- const narrowWidth=str=>str.length?str.length*3-1:0; // 2 pixels + 1 gap per character
- let narrowText=text.replace(/ /g," ");
- let lines=[text],fontMode="standard",lineGap=1;
- if(mode==="condensed"){fontMode="narrow";lines=[text]}
- else if(mode==="two"){fontMode="narrow";lines=words.length>1?[]:[text];if(words.length>1){let half=Math.ceil(words.length/2);lines=[words.slice(0,half).join(" "),words.slice(half).join(" ")]}}
- else if(mode==="standard"){fontMode="standard";lines=[text]}
- else {
-   fontMode="narrow";
-   if(narrowWidth(text)<=W-x0) lines=[text];
-   else if(words.length>1){
-     lines=[];let current="";
-     for(const word of words){
-       const candidate=current?current+" "+word:word;
-       if(current && narrowWidth(candidate)>W-x0){lines.push(current);current=word}else current=candidate;
-     }
-     if(current)lines.push(current);
-   } else lines=[text];
-   if(lines.some(line=>narrowWidth(line)>W-x0)){
-     fontMode="standard";lines=[text];
-     if(standardWidth(text)>W-x0 && words.length>1){
-       lines=[];let current="";
-       for(const word of words){
-         const candidate=current?current+" "+word:word;
-         if(current && standardWidth(candidate)>W-x0){lines.push(current);current=word}else current=candidate;
-       }
-       if(current)lines.push(current);
-     }
-   }
+ const centered=document.getElementById("centerText")?.checked ?? true;
+ let fontMode=mode==="standard"?"standard":"compact";
+ let lines=[text];
+ if(mode==="condensed"){
+   lines=[text];
+ }else{
+   lines=wrapTextWords(text,fontMode);
  }
- const rows=fontMode==="narrow"?5:5;
+ const lineWidths=lines.map(line=>measureTextLine(line,fontMode));
+ const widest=lineWidths.length?Math.max(...lineWidths):0;
+ const totalHeight=lines.length*5+Math.max(0,lines.length-1);
  const result=[];
  lines.forEach((line,li)=>{
-   let x=x0,y=y0+li*6;
+   const lineWidth=lineWidths[li];
+   let x=centered?Math.floor((W-lineWidth)/2):x0;
+   let y=(centered?Math.floor((H-totalHeight)/2):y0)+li*6;
    for(const ch of line){
-     const g=fontMode==="narrow"?makeNarrowGlyph(font3[ch]||font3[" "]):(font3[ch]||font3[" "]);
+     const g=getGlyph(ch,fontMode);
      for(let yy=0;yy<g.length;yy++)for(let xx=0;xx<g[yy].length;xx++){
        if(g[yy][xx]==="1")result.push([x+xx,y+yy]);
      }
      x+=g[0].length+1;
    }
  });
- const widest=lines.reduce((m,line)=>Math.max(m,(fontMode==="narrow"?narrowWidth(line):standardWidth(line))),0);
- const fits=lines.length<=2 && y0+lines.length*6-1<H && x0+widest<=W;
- return {pixels:result,lines,fontMode,fits,widest,height:lines.length*6-1};
+ const fits=lines.length>0 && lines.length<=2 && lineWidths.every(w=>w<=W) &&
+   (centered || (x0+widest<=W && y0+totalHeight<=H));
+ return {pixels:result,lines,fontMode,fits,widest,height:totalHeight,lineWidths,centered};
 }
 function showTextGuide(){
  grid.querySelectorAll(".pixel.guide").forEach(el=>el.classList.remove("guide"));
@@ -255,11 +310,11 @@ function showTextGuide(){
  const x0=+document.getElementById("textX").value,y0=+document.getElementById("textY").value;
  const layout=getTextLayout(raw,x0,y0);
  const info=document.getElementById("fitInfo");
- info.textContent=`${layout.fontMode==="narrow"?"Narrow 2-pixel letters":"Standard 3-pixel letters"} · ${layout.lines.length} line${layout.lines.length===1?"":"s"} · ${layout.widest}px wide${layout.fits?"":" — does not fit; move it left/up or shorten the text."}`;
+ info.textContent=`${layout.fontMode==="compact"?"Custom compact pixel font":"Standard 3×5 font"} · ${layout.lines.length} line${layout.lines.length===1?"":"s"} · ${layout.widest}px wide${layout.centered?" · centered":""}${layout.fits?"":" — does not fit; shorten the wording or reposition it."}`;
  layout.pixels.forEach(([x,y])=>{if(x>=0&&x<W&&y>=0&&y<H)grid.children[y*W+x]?.classList.add("guide")});
 }
 
-function paintAt(e){let el=document.elementFromPoint(e.clientX,e.clientY);if(!el?.classList.contains("pixel"))return;if(placingText){let i=Number(el.dataset.i);document.getElementById("textX").value=i%W;document.getElementById("textY").value=Math.floor(i/W);showTextGuide();return}if(!changed){snapshot();changed=true}let i=Number(el.dataset.i);if(tool==="fill"){let old=frames[active][i];if(old===color)return;let a=[i],seen=new Set([i]);while(a.length){let n=a.pop();if(frames[active][n]!==old)continue;frames[active][n]=color;let x=n%W,y=Math.floor(n/W);[x>0?n-1:-1,x<W-1?n+1:-1,y>0?n-W:-1,y<H-1?n+W:-1].forEach(q=>{if(q>=0&&!seen.has(q)&&frames[active][q]===old){seen.add(q);a.push(q)}})}drawGrid();return}setPixel(i,tool==="erase"?BLACK:color)}
+function paintAt(e){let el=document.elementFromPoint(e.clientX,e.clientY);if(!el?.classList.contains("pixel"))return;if(placingText){let i=Number(el.dataset.i);const center=document.getElementById("centerText");if(center.checked){center.checked=false;document.getElementById("textX").disabled=false;document.getElementById("textY").disabled=false}document.getElementById("textX").value=i%W;document.getElementById("textY").value=Math.floor(i/W);showTextGuide();return}if(!changed){snapshot();changed=true}let i=Number(el.dataset.i);if(tool==="fill"){let old=frames[active][i];if(old===color)return;let a=[i],seen=new Set([i]);while(a.length){let n=a.pop();if(frames[active][n]!==old)continue;frames[active][n]=color;let x=n%W,y=Math.floor(n/W);[x>0?n-1:-1,x<W-1?n+1:-1,y>0?n-W:-1,y<H-1?n+W:-1].forEach(q=>{if(q>=0&&!seen.has(q)&&frames[active][q]===old){seen.add(q);a.push(q)}})}drawGrid();return}setPixel(i,tool==="erase"?BLACK:color)}
 grid.addEventListener("pointerdown",e=>{if(placingText){grid.setPointerCapture(e.pointerId);drawing=true;paintAt(e);return}drawing=true;changed=false;grid.setPointerCapture(e.pointerId);paintAt(e)});
 grid.addEventListener("pointermove",e=>{if(drawing&&(placingText||tool!=="fill"))paintAt(e)});
 grid.addEventListener("pointerup",()=>{drawing=false;changed=false});
@@ -289,7 +344,19 @@ document.getElementById("placeText").onclick=()=>{
  document.getElementById("placeText").textContent="Confirm placement";document.getElementById("placementHelp").textContent="Tap the top-left pixel where the letters should begin. The colored ghost shows exactly where the letters will go. Tap Confirm placement when ready.";
  showTextGuide()
 };
-["words","textX","textY","fontSize"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{let v=document.getElementById("words").value.toUpperCase();const layout=getTextLayout(v,+document.getElementById("textX").value,+document.getElementById("textY").value);document.getElementById("textPreview").textContent=layout.lines.join("\\n")||"Your text preview will appear here.";showTextGuide()}));
+function syncTextCentering(){
+ const centered=document.getElementById("centerText").checked;
+ document.getElementById("textX").disabled=centered;
+ document.getElementById("textY").disabled=centered;
+ showTextGuide();
+}
+document.getElementById("centerText").addEventListener("change",syncTextCentering);
+syncTextCentering();
+["words","textX","textY","fontSize"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{
+ const layout=getTextLayout(document.getElementById("words").value,+document.getElementById("textX").value,+document.getElementById("textY").value);
+ document.getElementById("textPreview").textContent=layout.lines.join("\\n")||"Your text preview will appear here.";
+ showTextGuide();
+}));
 document.getElementById("zoomIn").onclick=()=>setGridSize(cellSize+3);
 document.getElementById("zoomOut").onclick=()=>setGridSize(cellSize-3);
 function fitGridToWidth(){
