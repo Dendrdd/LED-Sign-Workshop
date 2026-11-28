@@ -127,7 +127,7 @@ button,select,input{min-height:42px}
  </div>
  <div id="textPreview">Your text preview will appear here.</div>
  <p class="note" id="fitInfo">Auto-fit uses a custom compact pixel font and centers the lines automatically.</p>
- <p class="note" id="placementHelp">Enter your message to preview it. To position it manually, turn off Center text automatically, then choose a spot on the grid.</p>
+ <p class="note" id="placementHelp">Enter your message. With automatic centering on, tap Place centered text once to add it to the artwork. Turn centering off for manual placement.</p>
 </section>
 <section class="panel">
  <div class="row" style="justify-content:space-between"><strong>Animation</strong><span class="note" id="frameCount">1 frame</span></div>
@@ -330,29 +330,44 @@ document.getElementById("clear").onclick=()=>{snapshot();frames[active]=Array(W*
 function setColor(c){color=c;document.documentElement.style.setProperty("--guide-color",c);document.getElementById("textColorName").textContent=c;document.querySelectorAll(".swatch").forEach(b=>b.classList.toggle("selected",b.dataset.c===c));showTextGuide?.()}
 const pal=document.getElementById("palette");colors.forEach(c=>{let b=document.createElement("button");b.className="swatch";b.style.background=c;b.dataset.c=c;b.title=c;b.onclick=()=>setColor(c);pal.appendChild(b)});setColor(color);
 document.getElementById("useCustom").onclick=()=>setColor(document.getElementById("custom").value);
+function updatePlaceTextButton(){
+ const centered=document.getElementById("centerText").checked;
+ document.getElementById("placeText").textContent=centered?"Place centered text":(placingText?"Confirm placement":"Choose position");
+}
 function commitText(){
  let text=document.getElementById("words").value.trim();
  if(!text)return;
  let x0=+document.getElementById("textX").value,y0=+document.getElementById("textY").value;
  const layout=getTextLayout(text,x0,y0);
- if(!layout.fits){alert("That text still doesn't fit in the available 32×16 area. Move the starting position left or up, or shorten the wording.");return}
+ if(!layout.fits){alert("That text does not fit in the 32×16 area. Shorten the wording or adjust its position.");return}
  snapshot();
  layout.pixels.forEach(([x,y])=>{if(x>=0&&x<W&&y>=0&&y<H)frames[active][y*W+x]=color});
- placingText=false;document.getElementById("placeText").textContent="Choose position";document.getElementById("placementHelp").textContent="Text placed. Change the words or choose another position to add more.";drawGrid()
+ placingText=false;
+ updatePlaceTextButton();
+ document.getElementById("placementHelp").textContent="Text placed on the artwork. It will be included in your PNG and GIF exports.";
+ drawGrid()
 }
 
 document.getElementById("placeText").onclick=()=>{
  let text=document.getElementById("words").value.trim();
  if(!text){alert("Type your text first.");return}
+ if(document.getElementById("centerText").checked){
+   placingText=false;
+   commitText();
+   return;
+ }
  if(placingText){commitText();return}
  placingText=true;tool="draw";document.getElementById("draw").classList.add("active");document.getElementById("erase").classList.remove("active");document.getElementById("fill").classList.remove("active");
- document.getElementById("placeText").textContent="Confirm placement";document.getElementById("placementHelp").textContent="Tap the top-left pixel where the letters should begin. The colored ghost shows exactly where the letters will go. Tap Confirm placement when ready.";
+ updatePlaceTextButton();
+ document.getElementById("placementHelp").textContent="Tap the top-left pixel where the letters should begin, then tap Confirm placement to add them to the artwork.";
  showTextGuide()
 };
 function syncTextCentering(){
  const centered=document.getElementById("centerText").checked;
  document.getElementById("textX").disabled=centered;
  document.getElementById("textY").disabled=centered;
+ if(centered)placingText=false;
+ updatePlaceTextButton();
  showTextGuide();
 }
 document.getElementById("centerText").addEventListener("change",syncTextCentering);
@@ -380,7 +395,21 @@ document.getElementById("duplicate").onclick=()=>{frames.splice(active+1,0,frame
 document.getElementById("deleteFrame").onclick=()=>{if(frames.length===1)return;frames.splice(active,1);durations.splice(active,1);active=Math.max(0,active-1);drawGrid()};
 document.getElementById("play").onclick=()=>{if(playing){clearTimeout(playTimer);playing=false;document.getElementById("play").textContent="▶ Preview";return}playing=true;document.getElementById("play").textContent="■ Stop";let step=()=>{if(!playing)return;active=(active+1)%frames.length;drawGrid();playTimer=setTimeout(step,durations[active])};step()};
 function download(blob,name){let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
-document.getElementById("exportPng").onclick=()=>{let c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");frames[active].forEach((v,i)=>{x.fillStyle=v;x.fillRect(i%W,Math.floor(i/W),1,1)});c.toBlob(b=>download(b,getFileBaseName()+".png"))};
+function hasPixels(frame){return frame.some(pixel=>pixel!==BLACK)}
+function ensureArtworkForExport(frameList){
+ if(!frameList.some(hasPixels)){
+   const message=document.getElementById("words").value.trim()
+     ?"Your lettering is still only a preview. Tap Place centered text first, then save."
+     :"This artwork is blank. Draw or place something on the grid before saving.";
+   alert(message);
+   return false;
+ }
+ return true;
+}
+document.getElementById("exportPng").onclick=()=>{
+ if(!ensureArtworkForExport([frames[active]]))return;
+ let c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");frames[active].forEach((v,i)=>{x.fillStyle=v;x.fillRect(i%W,Math.floor(i/W),1,1)});c.toBlob(b=>download(b,getFileBaseName()+".png"))
+};
 function getSignName(){
  const custom=document.getElementById("projectName").value.trim();
  const lettering=document.getElementById("words").value.trim();
@@ -434,7 +463,7 @@ function gifEncode(){
  });
  push(0x3B);return new Blob([new Uint8Array(bytes)],{type:"image/gif"});
 }
-document.getElementById("exportGif").onclick=()=>download(gifEncode(),getFileBaseName()+".gif");
+document.getElementById("exportGif").onclick=()=>{if(!ensureArtworkForExport(frames))return;download(gifEncode(),getFileBaseName()+".gif")};
 drawGrid();
 </script>
 <script>
