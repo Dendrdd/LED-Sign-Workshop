@@ -118,6 +118,13 @@ button,select,input{min-height:42px}
    <option value="standard">Standard 3×5</option>
   </select>
  </div>
+ <div class="row" style="margin-top:8px">
+  <label for="textColorMode">Letter colors</label>
+  <select id="textColorMode">
+   <option value="single">Single selected color</option>
+   <option value="rainbow">Rainbow letters</option>
+  </select>
+ </div>
  <label class="center-option"><input id="centerText" type="checkbox" checked> Center text automatically</label>
  <div class="row" style="margin-top:8px">
   <label>Text color <span id="textColorName">selected color</span></label>
@@ -288,6 +295,7 @@ function getTextLayout(raw,x0,y0){
  const widest=lineWidths.length?Math.max(...lineWidths):0;
  const totalHeight=lines.length*5+Math.max(0,lines.length-1);
  const result=[];
+ let charIndex=0;
  lines.forEach((line,li)=>{
    const lineWidth=lineWidths[li];
    let x=centered?Math.floor((W-lineWidth)/2):x0;
@@ -295,8 +303,9 @@ function getTextLayout(raw,x0,y0){
    for(const ch of line){
      const g=getGlyph(ch,fontMode);
      for(let yy=0;yy<g.length;yy++)for(let xx=0;xx<g[yy].length;xx++){
-       if(g[yy][xx]==="1")result.push([x+xx,y+yy]);
+       if(g[yy][xx]==="1")result.push([x+xx,y+yy,charIndex]);
      }
+     charIndex++;
      x+=g[0].length+1;
    }
  });
@@ -305,7 +314,7 @@ function getTextLayout(raw,x0,y0){
  return {pixels:result,lines,fontMode,fits,widest,height:totalHeight,lineWidths,centered};
 }
 function showTextGuide(){
- grid.querySelectorAll(".pixel.guide").forEach(el=>el.classList.remove("guide"));
+ grid.querySelectorAll(".pixel.guide").forEach(el=>{el.classList.remove("guide");el.style.removeProperty("--guide-color")});
  const raw=document.getElementById("words").value.trim();
  const info=document.getElementById("fitInfo");
  if(!raw){
@@ -316,7 +325,16 @@ function showTextGuide(){
  const x0=+document.getElementById("textX").value,y0=+document.getElementById("textY").value;
  const layout=getTextLayout(raw,x0,y0);
  info.textContent=`${layout.fontMode==="compact"?"Custom compact pixel font":"Standard 3×5 font"} · ${layout.lines.length} line${layout.lines.length===1?"":"s"} · ${layout.widest}px wide${layout.centered?" · centered":""}${layout.fits?"":" — does not fit; shorten the wording or reposition it."}`;
- layout.pixels.forEach(([x,y])=>{if(x>=0&&x<W&&y>=0&&y<H)grid.children[y*W+x]?.classList.add("guide")});
+ const rainbow=["#00d9ef","#ffe02a","#ff3b55","#246bff","#27df65","#ff941f","#b65cff","#ff79c6"];
+ layout.pixels.forEach(([x,y,charIndex])=>{
+   if(x>=0&&x<W&&y>=0&&y<H){
+     const cell=grid.children[y*W+x];
+     if(cell){
+       cell.classList.add("guide");
+       cell.style.setProperty("--guide-color",document.getElementById("textColorMode").value==="rainbow"?rainbow[charIndex%rainbow.length]:color);
+     }
+   }
+ });
 }
 
 function paintAt(e){let el=document.elementFromPoint(e.clientX,e.clientY);if(!el?.classList.contains("pixel"))return;if(placingText){let i=Number(el.dataset.i);const center=document.getElementById("centerText");if(center.checked){center.checked=false;document.getElementById("textX").disabled=false;document.getElementById("textY").disabled=false}document.getElementById("textX").value=i%W;document.getElementById("textY").value=Math.floor(i/W);showTextGuide();return}if(!changed){snapshot();changed=true}let i=Number(el.dataset.i);if(tool==="fill"){let old=frames[active][i];if(old===color)return;let a=[i],seen=new Set([i]);while(a.length){let n=a.pop();if(frames[active][n]!==old)continue;frames[active][n]=color;let x=n%W,y=Math.floor(n/W);[x>0?n-1:-1,x<W-1?n+1:-1,y>0?n-W:-1,y<H-1?n+W:-1].forEach(q=>{if(q>=0&&!seen.has(q)&&frames[active][q]===old){seen.add(q);a.push(q)}})}drawGrid();return}setPixel(i,tool==="erase"?BLACK:color)}
@@ -341,7 +359,11 @@ function commitText(){
  const layout=getTextLayout(text,x0,y0);
  if(!layout.fits){alert("That text does not fit in the 32×16 area. Shorten the wording or adjust its position.");return}
  snapshot();
- layout.pixels.forEach(([x,y])=>{if(x>=0&&x<W&&y>=0&&y<H)frames[active][y*W+x]=color});
+ const rainbow=["#00d9ef","#ffe02a","#ff3b55","#246bff","#27df65","#ff941f","#b65cff","#ff79c6"];
+ const rainbowMode=document.getElementById("textColorMode").value==="rainbow";
+ layout.pixels.forEach(([x,y,charIndex])=>{
+   if(x>=0&&x<W&&y>=0&&y<H)frames[active][y*W+x]=rainbowMode?rainbow[charIndex%rainbow.length]:color;
+ });
  placingText=false;
  updatePlaceTextButton();
  document.getElementById("placementHelp").textContent="Text placed on the artwork. It will be included in your PNG and GIF exports.";
@@ -372,7 +394,7 @@ function syncTextCentering(){
 }
 document.getElementById("centerText").addEventListener("change",syncTextCentering);
 syncTextCentering();
-["words","textX","textY","fontSize"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{
+["words","textX","textY","fontSize","textColorMode"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{
  const layout=getTextLayout(document.getElementById("words").value,+document.getElementById("textX").value,+document.getElementById("textY").value);
  document.getElementById("textPreview").textContent=layout.lines.join("\n")||"Your text preview will appear here.";
  showTextGuide();
