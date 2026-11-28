@@ -149,7 +149,7 @@ button,select,input{min-height:42px}
   <button id="saveProject">Download project</button>
  </div>
  <div class="row" style="margin-top:8px">
-  <input id="projectName" type="text" placeholder="Name this sign (e.g. Happy Holidays)">
+  <input id="projectName" type="text" maxlength="80" placeholder="File / sign name (blank = use lettering)">
   <button id="saveLibrary" class="primary">Save to library</button>
  </div>
  <div class="row" style="margin-top:8px">
@@ -159,7 +159,7 @@ button,select,input{min-height:42px}
  <div class="row" style="margin-top:8px">
   <label style="display:inline-flex;align-items:center;gap:5px">Import project file <input id="loadProject" type="file" accept=".json,application/json" style="max-width:170px"></label>
  </div>
- <p class="note">PNG and GIF frames are encoded at exactly 32×16 pixels. GIF export repeats each frame according to its hold time.</p>
+ <p class="note">Downloads use the name above. Leave it blank to use the lettering as the filename. PNG and GIF exports remain exactly 32×16 pixels.</p>
 </section>
 </main>
 <script>
@@ -380,13 +380,29 @@ document.getElementById("duplicate").onclick=()=>{frames.splice(active+1,0,frame
 document.getElementById("deleteFrame").onclick=()=>{if(frames.length===1)return;frames.splice(active,1);durations.splice(active,1);active=Math.max(0,active-1);drawGrid()};
 document.getElementById("play").onclick=()=>{if(playing){clearTimeout(playTimer);playing=false;document.getElementById("play").textContent="▶ Preview";return}playing=true;document.getElementById("play").textContent="■ Stop";let step=()=>{if(!playing)return;active=(active+1)%frames.length;drawGrid();playTimer=setTimeout(step,durations[active])};step()};
 function download(blob,name){let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
-document.getElementById("exportPng").onclick=()=>{let c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");frames[active].forEach((v,i)=>{x.fillStyle=v;x.fillRect(i%W,Math.floor(i/W),1,1)});c.toBlob(b=>download(b,"led-32x16.png"))};
+document.getElementById("exportPng").onclick=()=>{let c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");frames[active].forEach((v,i)=>{x.fillStyle=v;x.fillRect(i%W,Math.floor(i/W),1,1)});c.toBlob(b=>download(b,getFileBaseName()+".png"))};
+function getSignName(){
+ const custom=document.getElementById("projectName").value.trim();
+ const lettering=document.getElementById("words").value.trim();
+ return custom||lettering;
+}
+function getFileBaseName(){
+ const raw=getSignName()||"untitled-sign";
+ const clean=raw.normalize("NFKD")
+   .replace(/[\u0300-\u036f]/g,"")
+   .replace(/\.(png|gif|json)$/i,"")
+   .replace(/[<>:"/\\|?*\u0000-\u001F]/g,"-")
+   .replace(/\s+/g," ")
+   .replace(/-+/g,"-")
+   .replace(/^[ .-]+|[ .-]+$/g,"");
+ return clean||"untitled-sign";
+}
 function projectData(){return {width:W,height:H,frames,durations}}
-document.getElementById("saveProject").onclick=()=>download(new Blob([JSON.stringify(projectData())],{type:"application/json"}),"led-workshop-project.json");
+document.getElementById("saveProject").onclick=()=>download(new Blob([JSON.stringify(projectData())],{type:"application/json"}),getFileBaseName()+".json");
 const LIBKEY="ledWorkshop32x16Library";
 function getLibrary(){try{return JSON.parse(localStorage.getItem(LIBKEY)||"{}")}catch{return {}}}
 function refreshLibrary(selectName=""){let lib=getLibrary(),sel=document.getElementById("projectLibrary");sel.innerHTML='<option value="">Saved signs on this phone</option>';Object.keys(lib).sort().forEach(name=>{let o=document.createElement("option");o.value=name;o.textContent=name;sel.appendChild(o)});if(selectName)sel.value=selectName}
-document.getElementById("saveLibrary").onclick=()=>{let name=document.getElementById("projectName").value.trim();if(!name){alert("Give this sign a name first.");return}let lib=getLibrary();lib[name]=projectData();try{localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary(name);alert("Saved to this phone's browser library.")}catch{alert("The browser couldn't save this project. Use Download project as a backup.")}};
+document.getElementById("saveLibrary").onclick=()=>{let name=getSignName();if(!name){alert("Enter a file name or lettering first.");return}let lib=getLibrary();lib[name]=projectData();try{localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary(name);alert("Saved to this phone's browser library.")}catch{alert("The browser couldn't save this project. Use Download project as a backup.")}};
 document.getElementById("openLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value,lib=getLibrary();if(!name||!lib[name])return;let j=lib[name];frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()};
 document.getElementById("deleteLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value;if(!name)return;let lib=getLibrary();delete lib[name];localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary();};
 refreshLibrary();
@@ -418,7 +434,7 @@ function gifEncode(){
  });
  push(0x3B);return new Blob([new Uint8Array(bytes)],{type:"image/gif"});
 }
-document.getElementById("exportGif").onclick=()=>download(gifEncode(),"led-animation-32x16.gif");
+document.getElementById("exportGif").onclick=()=>download(gifEncode(),getFileBaseName()+".gif");
 drawGrid();
 </script>
 <script>
