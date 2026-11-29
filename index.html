@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101820">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<title>32×16 LED Workshop</title>
+<title>LED Sign Workshop</title>
 <style>
 :root{color-scheme:dark;--bg:#101820;--panel:#1b2833;--line:#344654;--ink:#eef5fa;--muted:#a8bac7;--accent:#22d3ee}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
@@ -19,7 +19,7 @@ button,select,input{font:inherit;color:var(--ink);background:#263744;border:1px 
 button{touch-action:manipulation}button.active{background:#075b6a;border-color:var(--accent)}
 button.primary{background:#087f91;border-color:#22d3ee}
 #zoomWrap{width:100%;overflow:hidden;background:#000;border-radius:8px;padding:8px}
-#grid{display:grid;grid-template-columns:repeat(32,var(--cell,18px));grid-template-rows:repeat(16,var(--cell,18px));gap:1px;width:max-content;touch-action:none;background:#000;margin:auto}
+#grid{display:grid;grid-template-columns:repeat(var(--cols,32),var(--cell,18px));grid-template-rows:repeat(var(--rows,16),var(--cell,18px));gap:1px;width:max-content;touch-action:none;background:#000;margin:auto}
 #gridScroller{overflow:auto;max-width:100%;background:#000;border-radius:6px;touch-action:pan-x pan-y}
 .pixel{width:var(--cell,18px);height:var(--cell,18px);background:#000;border-radius:1px;position:relative}
 .pixel.guide:after{content:"";position:absolute;inset:1px;background:var(--guide-color,#00d9ef);opacity:.72;outline:1px solid #fff;pointer-events:none}
@@ -85,8 +85,8 @@ button,select,input{min-height:42px}
   main{width:100%;max-width:100%;margin:0;padding:8px}
   .panel{min-width:0;width:100%}
   #zoomWrap{min-width:0;width:100%;overflow:hidden}
-  #gridScroller{display:block;width:100%;max-width:100%;overflow:hidden}
-  #grid{width:max-content;max-width:100%;margin:0 auto}
+  #gridScroller{display:block;width:100%;max-width:100%;overflow:auto}
+  #grid{width:max-content;max-width:none;margin:0 auto}
   .row{min-width:0;max-width:100%;flex-wrap:wrap}
   .row>*{min-width:0}
   #words,#fontSize,#projectName,#projectLibrary{width:100%;max-width:100%;flex:1 1 100%}
@@ -95,11 +95,24 @@ button,select,input{min-height:42px}
 </style>
 </head>
 <body>
-<header><h1>32×16 LED Workshop</h1><small>Touch-first pixel editor · exact native canvas</small></header>
+<header><h1>LED Sign Workshop</h1><small>Touch-first pixel editor · exact native resolution</small></header>
 <main>
 <section class="panel">
- <div class="row" style="justify-content:space-between"><strong>Artwork</strong><span class="note">32 × 16 pixels</span></div>
- <div id="zoomWrap"><div id="gridScroller"><div id="grid" aria-label="32 by 16 pixel drawing grid"></div></div><div id="gridHelp">Pinch/scroll to inspect the grid. Tap or drag to draw.</div></div>
+ <div class="row" style="justify-content:space-between"><strong>Display size</strong><span class="note">Landscape · native pixels</span></div>
+ <div class="row" style="margin-top:8px">
+  <label for="deviceSize">Select your panel</label>
+  <select id="deviceSize" style="flex:1;min-width:150px">
+   <option value="32x16">32 × 16 · compact panel</option>
+   <option value="48x24">48 × 24 · medium panel</option>
+   <option value="64x20">64 × 20 · Rayhome 20 × 64</option>
+   <option value="160x32">160 × 32 · Rayhome 32 × 160</option>
+  </select>
+ </div>
+ <p class="note">All profiles use landscape orientation. Artwork stays at native resolution; changing sizes centers the existing pixels without stretching.</p>
+</section>
+<section class="panel">
+ <div class="row" style="justify-content:space-between"><strong>Artwork</strong><span class="note" id="dimensionLabel">32 × 16 pixels</span></div>
+ <div id="zoomWrap"><div id="gridScroller"><div id="grid" aria-label="LED pixel drawing grid"></div></div><div id="gridHelp">Pinch/scroll to inspect the grid. Tap or drag to draw.</div></div>
  <div class="row" style="margin-top:8px"><label>Grid size</label><button id="zoomOut">−</button><button id="zoomIn">+</button><button id="fitGrid">Fit screen</button></div>
  <div class="row" style="margin-top:10px">
   <button id="draw" class="active">Draw</button><button id="erase">Erase</button><button id="fill">Fill</button><button id="undo">Undo</button><button id="clear">Clear</button>
@@ -110,7 +123,7 @@ button,select,input{min-height:42px}
 <section class="panel">
  <strong>Pixel text</strong>
  <div class="row" style="margin-top:9px">
-  <input id="words" type="text" maxlength="20" placeholder="Type short text">
+  <input id="words" type="text" maxlength="80" placeholder="Type short text">
   <select id="fontSize">
    <option value="auto">Auto-fit (recommended)</option>
    <option value="condensed">Compact clear letters · one line</option>
@@ -170,7 +183,8 @@ button,select,input{min-height:42px}
 </section>
 </main>
 <script>
-const W=32,H=16,BLACK="#000000";
+let W=32,H=16;
+const BLACK="#000000";
 const colors=["#000000","#ffffff","#00d9ef","#ffe02a","#ff3b55","#246bff","#27df65","#ff941f","#b65cff","#ff79c6","#8b9ba7","#6b4423"];
 const font3={
 "A":["010","101","111","101","101"],"B":["110","101","110","101","110"],"C":["011","100","100","100","011"],
@@ -192,6 +206,12 @@ const grid=document.getElementById("grid"),preview=document.getElementById("prev
 ctx.imageSmoothingEnabled=false;
 function snapshot(){undoStack.push(frames[active].slice());if(undoStack.length>40)undoStack.shift()}
 function drawGrid(){
+ grid.style.setProperty("--cols",W);
+ grid.style.setProperty("--rows",H);
+ grid.setAttribute("aria-label",`${W} by ${H} pixel drawing grid`);
+ document.getElementById("dimensionLabel").textContent=`${W} × ${H} pixels`;
+ document.getElementById("textX").max=W-1;
+ document.getElementById("textY").max=H-1;
  grid.innerHTML="";
  frames[active].forEach((c,i)=>{let d=document.createElement("div");d.className="pixel";d.style.background=c;d.dataset.i=i;grid.appendChild(d)});
  document.getElementById("frameCount").textContent=`${frames.length} frame${frames.length===1?"":"s"} · frame ${active+1}`;
@@ -208,7 +228,29 @@ function renderFrames(){
 }
 function setPixel(i,c){if(i<0||i>=W*H)return;frames[active][i]=c;let el=grid.children[i];if(el)el.style.background=c;renderPreview()}
 let drawing=false,changed=false,placingText=false,cellSize=18;
-function setGridSize(n){cellSize=Math.max(6,Math.min(30,n));grid.style.setProperty("--cell",cellSize+"px")}
+function setGridSize(n){cellSize=Math.max(3,Math.min(30,n));grid.style.setProperty("--cell",cellSize+"px")}
+function setDeviceSize(value){
+ const [nextW,nextH]=value.split("x").map(Number);
+ if(!nextW||!nextH||nextW<=nextH)return;
+ if(nextW===W&&nextH===H)return;
+ if(frames.some(hasPixels)&&!window.confirm(`Switch from ${W} × ${H} to ${nextW} × ${nextH}? Existing artwork will be centered; pixels outside the new panel will be clipped, and no stretching will occur.`)){
+  document.getElementById("deviceSize").value=`${W}x${H}`;
+  return;
+ }
+ const oldW=W,oldH=H,offsetX=Math.floor((nextW-oldW)/2),offsetY=Math.floor((nextH-oldH)/2);
+ frames=frames.map(frame=>{
+  const next=Array(nextW*nextH).fill(BLACK);
+  for(let y=0;y<oldH;y++)for(let x=0;x<oldW;x++){
+   const nx=x+offsetX,ny=y+offsetY;
+   if(nx>=0&&nx<nextW&&ny>=0&&ny<nextH)next[ny*nextW+nx]=frame[y*oldW+x];
+  }
+  return next;
+ });
+ W=nextW;H=nextH;active=Math.min(active,frames.length-1);undoStack=[];
+ drawGrid();
+}
+document.getElementById("deviceSize").addEventListener("change",e=>setDeviceSize(e.target.value));
+
 function cellFromPoint(e){let el=document.elementFromPoint(e.clientX,e.clientY);return el?.classList.contains("pixel")?Number(el.dataset.i):-1}
 const fontCompact={
 "A":["010","101","111","101","101"],
@@ -357,7 +399,7 @@ function commitText(){
  if(!text)return;
  let x0=+document.getElementById("textX").value,y0=+document.getElementById("textY").value;
  const layout=getTextLayout(text,x0,y0);
- if(!layout.fits){alert("That text does not fit in the 32×16 area. Shorten the wording or adjust its position.");return}
+ if(!layout.fits){alert(`That text does not fit in the ${W}×${H} area. Shorten the wording or adjust its position.`);return}
  snapshot();
  const rainbow=["#00d9ef","#ffe02a","#ff3b55","#246bff","#27df65","#ff941f","#b65cff","#ff79c6"];
  const rainbowMode=document.getElementById("textColorMode").value==="rainbow";
@@ -405,7 +447,7 @@ function fitGridToWidth(){
  const viewport=Math.min(window.innerWidth||360,document.documentElement.clientWidth||360);
  const available=Math.max(223,viewport-56);
  const cell=Math.floor((available-(W-1))/W);
- setGridSize(Math.max(6,Math.min(18,cell)));
+ setGridSize(Math.max(3,Math.min(18,cell)));
 }
 document.getElementById("fitGrid").onclick=fitGridToWidth;
 if(window.matchMedia("(max-width:700px)").matches){fitGridToWidth()}else{setGridSize(18)}
@@ -450,14 +492,15 @@ function getFileBaseName(){
 }
 function projectData(){return {width:W,height:H,frames,durations}}
 document.getElementById("saveProject").onclick=()=>download(new Blob([JSON.stringify(projectData())],{type:"application/json"}),getFileBaseName()+".json");
-const LIBKEY="ledWorkshop32x16Library";
-function getLibrary(){try{return JSON.parse(localStorage.getItem(LIBKEY)||"{}")}catch{return {}}}
+const LIBKEY="ledWorkshopLibrary";
+const LEGACY_LIBKEY="ledWorkshop32x16Library";
+function getLibrary(){try{return {...JSON.parse(localStorage.getItem(LEGACY_LIBKEY)||"{}"),...JSON.parse(localStorage.getItem(LIBKEY)||"{}")}}catch{return {}}}
 function refreshLibrary(selectName=""){let lib=getLibrary(),sel=document.getElementById("projectLibrary");sel.innerHTML='<option value="">Saved signs on this phone</option>';Object.keys(lib).sort().forEach(name=>{let o=document.createElement("option");o.value=name;o.textContent=name;sel.appendChild(o)});if(selectName)sel.value=selectName}
 document.getElementById("saveLibrary").onclick=()=>{let name=getSignName();if(!name){alert("Enter a file name or lettering first.");return}let lib=getLibrary();lib[name]=projectData();try{localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary(name);alert("Saved to this phone's browser library.")}catch{alert("The browser couldn't save this project. Use Download project as a backup.")}};
-document.getElementById("openLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value,lib=getLibrary();if(!name||!lib[name])return;let j=lib[name];frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()};
+document.getElementById("openLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value,lib=getLibrary();if(!name||!lib[name])return;let j=lib[name];if(j.width&&j.height){W=j.width;H=j.height;document.getElementById("deviceSize").value=`${W}x${H}`}frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()};
 document.getElementById("deleteLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value;if(!name)return;let lib=getLibrary();delete lib[name];localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary();};
 refreshLibrary();
-document.getElementById("loadProject").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text());if(j.width!==W||j.height!==H||!Array.isArray(j.frames)||j.frames.some(a=>a.length!==W*H))throw Error();frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()}catch{alert("That project is not a valid 32×16 workshop file.")}};
+document.getElementById("loadProject").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text());if(!Number.isInteger(j.width)||!Number.isInteger(j.height)||j.width<1||j.height<1||!Array.isArray(j.frames)||j.frames.some(a=>a.length!==j.width*j.height))throw Error();W=j.width;H=j.height;document.getElementById("deviceSize").value=`${W}x${H}`;frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()}catch{alert("That project file is not a valid LED Sign Workshop project.")}};
 /* Minimal GIF89a encoder with a fixed 256-color RGB palette and LZW compression. */
 function gifEncode(){
  const palette=Array.from({length:256},(_,i)=>[i,i,i]); // replaced below by deterministic 3-3-2 palette
@@ -487,6 +530,7 @@ function gifEncode(){
 }
 document.getElementById("exportGif").onclick=()=>{if(!ensureArtworkForExport(frames))return;download(gifEncode(),getFileBaseName()+".gif")};
 drawGrid();
+document.getElementById("deviceSize").value=`${W}x${H}`;
 </script>
 <script>
 let deferredInstall=null;
