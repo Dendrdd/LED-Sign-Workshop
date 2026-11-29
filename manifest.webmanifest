@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#101820",
   "theme_color": "#101820",
-  "description": "Touch-friendly 32×16 LED sign pixel editor",
+  "description": "Touch-friendly landscape LED sign editor with multiple native panel sizes",
   "icons": [
     {
       "src": "./icon.svg",
