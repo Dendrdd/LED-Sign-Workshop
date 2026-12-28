@@ -5,38 +5,96 @@ const stored=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{ret
 const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const clone=v=>JSON.parse(JSON.stringify(v)),labelSize=(w,h)=>w+' × '+h;
 const inventory=stored('dendrdd.inventory.v03',{}),layouts=stored('dendrdd.layouts.v03',{}),designs=stored('dendrdd.designs.v03',{});
+let designId=stored('dendrdd.lastSelected.v04',null),registerTarget=null;
 let c=stored('dendrdd.current.v03',defaults(64,20)),plan=null,busy=false,deviceInfo=null,iconPlan=null,scheduleAddress=null,original=[],timers=[],editIndex=-1,quickOff=null;
 const capable=window.isSecureContext&&!!navigator.bluetooth?.requestDevice;
 const link=new WebPanelLink(s=>{$('message').textContent=s;buttons()});
 function optlist(select,values){select.replaceChildren(...values.map(v=>{let o=document.createElement('option');o.value=v;o.textContent=v;return o}))}
 function button(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
 function check(id,label,container){let l=document.createElement('label');l.className='check';let i=document.createElement('input');i.type='checkbox';i.id=id;l.append(i,document.createTextNode(label));container.append(l);return i}
-for(let [k,label] of Object.entries(Product.THEME_LABELS))$('themes').append(button(label,()=>{c=Product.theme(c,k);setControls()}));
-for(let [k,label] of Object.entries(Product.FORMAT_LABELS))$('formats').append(button(label,()=>{try{c=Product.format(c,k);setControls()}catch(e){$('error').textContent=e.message}}));
+const themeButtons={},formatButtons={};
+for(let [k,label] of Object.entries(Product.THEME_LABELS)){let b=button(label,()=>{c=Product.theme(c,k);setControls()});b.setAttribute('aria-label','Color theme: '+label);themeButtons[k]=b;$('themes').append(b)}
+for(let [k,label] of Object.entries(Product.FORMAT_LABELS)){let b=button(label,()=>{try{c=Product.format(c,k);setControls()}catch(e){$('error').textContent=e.message}});b.setAttribute('aria-label','Clock format: '+label);formatButtons[k]=b;$('formats').append(b)}
+const equalConfig=(a,b)=>a.width===b.width&&a.height===b.height&&JSON.stringify(a.fields)===JSON.stringify(b.fields)&&JSON.stringify(a.colors)===JSON.stringify(b.colors)&&opts.every(([k])=>a[k]===b[k]);
+function refreshPresetSelection(){
+ let t=null,f=null;for(const k of Object.keys(themeButtons))if(JSON.stringify(Product.theme(c,k).colors)===JSON.stringify(c.colors))t=k;
+ for(const k of Object.keys(formatButtons))try{if(equalConfig(Product.format(c,k),c))f=k}catch{}
+ $('themeTitle').textContent='Color themes · '+(t?Product.THEME_LABELS[t]:'Custom');
+ $('formatTitle').textContent='Clock formats · '+(f?Product.FORMAT_LABELS[f]:'Custom');
+ for(const [k,b] of Object.entries(themeButtons))b.setAttribute('aria-pressed',String(k===t));
+ for(const [k,b] of Object.entries(formatButtons))b.setAttribute('aria-pressed',String(k===f));
+}
 names.slice(0,4).forEach((n,i)=>{check('field'+i,n,$('fields')).onchange=e=>{c.fields[i]=e.target.checked;render()}});
 for(let [k,n] of opts)check(k,n,$('options')).onchange=e=>{c[k]=e.target.checked;render()};
 for(let i=0;i<8;i++){let row=document.createElement('div');row.className='colorline';let l=document.createElement('label');l.textContent=names[i];l.htmlFor='color'+i;let s=document.createElement('select');s.id='color'+i;for(let [n,v] of Object.entries(PALETTE)){let o=document.createElement('option');o.value=v;o.textContent=n;s.append(o)}s.onchange=()=>{c.colors[i]=Number(s.value);render()};row.append(l,s);$('colors').append(row)}
 function syncColors(){for(let i=0;i<8;i++){let s=$('color'+i),v=c.colors[i];if(![...s.options].some(o=>+o.value===v)){let o=document.createElement('option');o.value=v;o.textContent='#'+v.toString(16).toUpperCase();s.append(o)}s.value=v}}
 function id(){return link.device?.id||null}function record(){return inventory[id()]}function signName(){return record()?.name||link.device?.name||'selected sign'}
-function persist(){if(plan){layouts[c.width+'x'+c.height]=clone(c);if(record()&&record().size===c.width+'x'+c.height){record().config=clone(c);stash('dendrdd.inventory.v03',inventory)}stash('dendrdd.layouts.v03',layouts)}stash('dendrdd.current.v03',c)}
+function designRecord(){return inventory[designId]}
+function designName(){return designRecord()?.name||(designId&&designId===id()?signName():null)}
+function persist(){if(plan){layouts[c.width+'x'+c.height]=clone(c);if(designRecord()&&designRecord().size===c.width+'x'+c.height){designRecord().config=clone(c);stash('dendrdd.inventory.v03',inventory)}stash('dendrdd.layouts.v03',layouts)}stash('dendrdd.current.v03',c)}
 function setControls(){$('size').value=c.width+'x'+c.height;c.fields.forEach((v,i)=>$('field'+i).checked=v);for(let [k] of opts)$(k).checked=c[k];syncColors();$('confirmText').textContent='My sign is physically '+labelSize(c.width,c.height)+' pixels.';render()}
 function paintCanvas(canvas,p){let h=p.length,w=p[0].length;canvas.width=w;canvas.height=h;canvas.style.aspectRatio=w+' / '+h;let ctx=canvas.getContext('2d');ctx.fillStyle='#050806';ctx.fillRect(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[y][x]){ctx.fillStyle=rgb(p[y][x]);ctx.fillRect(x,y,1,1)}}
 function paint(){if(plan)paintCanvas($('screen'),plan.preview());else paintCanvas($('screen'),Array.from({length:c.height},()=>Array(c.width).fill(0)))}
-function render(){try{plan=new Plan(c);$('error').textContent=''}catch(e){plan=null;$('error').textContent=e.message}$('previewLabel').textContent='LIVE PREVIEW • '+labelSize(c.width,c.height);$('confirmText').textContent='My sign is physically '+labelSize(c.width,c.height)+' pixels.';syncColors();paint();persist();buttons()}
-function inventoryView(){let root=$('inventory');root.replaceChildren();for(let r of Object.values(inventory)){let p=document.createElement('p');p.className='subtle';p.textContent=r.name+' • '+r.size;root.append(p)}if(!root.childElementCount)root.textContent='No registered signs yet.'}
-function buttons(){let active=link.connected&&!busy,confirmed=$('confirmSize').checked&&(record()?.size===undefined||record().size===c.width+'x'+c.height);$('connect').disabled=busy||!capable||link.connected;$('disconnect').disabled=busy||!link.device;$('working').hidden=!busy;$('send').disabled=!active||!confirmed||!plan;$('identify').disabled=!active||!confirmed;for(let id of ['register','on','off','setBrightness','setOrientation','sync','refresh','schedule','scheduleTop'])$(id).disabled=!active;$('sendIcon').disabled=!active||!confirmed||!iconPlan;$('size').disabled=busy;$('confirmSize').disabled=busy;$('device').textContent=link.connected?signName()+' • '+(record()?.size||'Unregistered'):'No sign connected.'}
+function render(){try{plan=new Plan(c);$('error').textContent=''}catch(e){plan=null;$('error').textContent=e.message}$('previewLabel').textContent='LIVE PREVIEW • '+labelSize(c.width,c.height);$('confirmText').textContent='My sign is physically '+labelSize(c.width,c.height)+' pixels.';syncColors();refreshPresetSelection();paint();persist();buttons()}
+function inventoryView(){
+ let root=$('inventory');root.replaceChildren();
+ for(const [key,r] of Object.entries(inventory).sort((a,b)=>a[1].name.localeCompare(b[1].name))){
+  let item=document.createElement('div');item.className='saved-sign'+(key===designId?' selected':'');
+  let p=document.createElement('p'),name=document.createElement('strong');name.textContent=r.name;p.append(name,document.createTextNode(' • '+r.size.replace('x',' × ')+(key===designId?' • Selected':'')));item.append(p);
+  let actions=document.createElement('div');actions.className='buttons';
+  actions.append(button('Select',()=>chooseSaved(key)),button('Rename',()=>openRegister(key)),button('Forget',()=>forgetSign(key)));item.append(actions);root.append(item)
+ }
+ if(!root.childElementCount)root.textContent='No registered signs yet. Connect and register your sign to save its name.';
+ let n=designName();$('selectedSign').textContent=n?'Selected: '+n+(designRecord()?' · '+designRecord().size.replace('x',' × '):''):'Selected sign: none';
+ $('designTarget').textContent=n?'Designing: '+n:'Designing an unnamed sign';
+}
+function selectDesign(key){
+ designId=key;const r=designRecord();
+ if(r){let [w,h]=r.size.split('x').map(Number);c=clone(r.config||defaults(w,h));if(c.width!==w||c.height!==h)c=defaults(w,h);stash('dendrdd.lastSelected.v04',key)}
+ else stash('dendrdd.lastSelected.v04',null);
+ $('confirmSize').checked=false;setControls();inventoryView();buttons()
+}
+async function chooseSaved(key){
+ if(busy||!inventory[key])return;
+ if(link.connected&&id()!==key){await run('Disconnecting before changing signs…',async()=>{await link.disconnect();info(null)});if(link.connected)return}
+ selectDesign(key);$('message').textContent=link.connected?'Connected: '+signName():'Selected '+designName()+'. Choose & connect to that same physical sign before uploading.'
+}
+async function forgetSign(key){
+ if(busy||!inventory[key]||!confirm('Forget '+inventory[key].name+'? This removes its locally saved name, size and design; the physical sign is unchanged.'))return;
+ if(link.connected&&id()===key)await run('Disconnecting…',async()=>{await link.disconnect();info(null)});
+ if(link.connected&&id()===key)return;delete inventory[key];stash('dendrdd.inventory.v03',inventory);
+ if(designId===key){designId=null;stash('dendrdd.lastSelected.v04',null);$('confirmSize').checked=false}
+ inventoryView();buttons()
+}
+function openRegister(key){
+ if(busy||!key||!inventory[key]&&(!link.connected||id()!==key))return;
+ registerTarget=key;$('signName').value=inventory[key]?.name||signName();
+ optlist($('signSize'),PROFILES.map(([w,h])=>w+'x'+h));$('signSize').value=inventory[key]?.size||c.width+'x'+c.height;
+ $('registerError').textContent='';$('registerDialog').showModal()
+}
+$('cancelRegister').onclick=()=>$('registerDialog').close();
+$('saveRegister').onclick=()=>{
+ let key=registerTarget,n=$('signName').value.trim(),size=$('signSize').value;
+ if(!key||busy||!inventory[key]&&(!link.connected||id()!==key))return;
+ if(!n||n.length>80){$('registerError').textContent='Enter a sign name (1–80 characters).';return}
+ let [w,h]=size.split('x').map(Number),cfg=key===designId&&c.width===w&&c.height===h?clone(c):inventory[key]?.size===size?clone(inventory[key].config||defaults(w,h)):defaults(w,h);
+ inventory[key]={name:n,size,config:cfg};stash('dendrdd.inventory.v03',inventory);
+ if(key===designId||link.connected&&id()===key){selectDesign(key);$('confirmSize').checked=link.connected&&id()===key}
+ $('registerDialog').close();inventoryView();buttons()
+}
+function buttons(){let active=link.connected&&!busy&&designId===id(),confirmed=$('confirmSize').checked&&(record()?.size===undefined||record().size===c.width+'x'+c.height);$('connect').disabled=busy||!capable||link.connected;$('disconnect').disabled=busy||!link.device;$('working').hidden=!busy;$('send').disabled=!active||!confirmed||!plan;$('identify').disabled=!active||!confirmed;for(let id of ['register','on','off','setBrightness','setOrientation','sync','refresh','schedule','scheduleTop'])$(id).disabled=!active;$('sendIcon').disabled=!active||!confirmed||!iconPlan;$('size').disabled=busy;$('confirmSize').disabled=busy;$('device').textContent=link.connected?signName()+' • '+(record()?.size||'Unregistered'):'No sign connected.';for(let b of $('inventory').querySelectorAll('button'))b.disabled=busy}
 function info(d){deviceInfo=d;$('powerStatus').textContent='Power: '+(d?.power===1?'ON':d?.power===0?'OFF':'Unknown')+' • Brightness: '+(d?.brightness??'?');if(d){$('brightness').value=d.brightness;if(d.orientation!==null)$('orientation').value=d.orientation}}
 async function run(label,fn){if(busy)return false;busy=true;buttons();$('message').textContent=label;try{await fn();return true}catch(e){$('message').textContent='Stopped: '+e.message;return false}finally{busy=false;buttons()}}
-function remember(){let k=id();if(!k)return;inventory[k]={name:record()?.name||link.device.name||'LED sign',size:c.width+'x'+c.height,config:clone(c)};stash('dendrdd.inventory.v03',inventory);inventoryView()}
+function remember(){let k=id();if(!k||k!==designId)return;inventory[k]={name:record()?.name||link.device.name||'LED sign',size:c.width+'x'+c.height,config:clone(c)};stash('dendrdd.inventory.v03',inventory);stash('dendrdd.lastSelected.v04',k);inventoryView()}
 $('size').onchange=()=>{let [w,h]=$('size').value.split('x').map(Number);c=clone(layouts[w+'x'+h]||defaults(w,h));$('confirmSize').checked=false;setControls()};$('confirmSize').onchange=buttons;
 $('reset').onclick=()=>{c=defaults(c.width,c.height);setControls()};
 $('saveDesign').onclick=()=>{if(!plan)return;let n=prompt('Save design name',c.width+'x'+c.height+' clock');if(!n?.trim())return;if(designs[n]&&!confirm('Replace saved design?'))return;designs[n]=clone(c);stash('dendrdd.designs.v03',designs)};
 $('loadDesign').onclick=()=>{let all=Object.keys(designs);let n=prompt('Enter saved design name:\n'+all.join('\n'));if(n&&designs[n]){c=clone(designs[n]);$('confirmSize').checked=false;setControls()}};
 $('browserHelp').textContent=capable?'Choose your own sign from the Bluetooth device picker.':'Preview mode. Web Bluetooth requires a compatible browser and secure context.';
 $('identifyAuto').checked=stored('dendrdd.identify.v03',false);$('identifyAuto').onchange=()=>stash('dendrdd.identify.v03',$('identifyAuto').checked);
-$('connect').onclick=async()=>{if(busy)return;busy=true;buttons();try{let raw=await link.connect(navigator.bluetooth);info({power:raw[1]<=1?raw[1]:null,brightness:raw[2],orientation:raw[3]<=3?raw[3]:null});if(record()){let [w,h]=record().size.split('x').map(Number);c=clone(record().config||defaults(w,h));$('confirmSize').checked=true;setControls();if($('identifyAuto').checked&&deviceInfo.power===1)await link.upload(Product.identify(w,h),true)}else $('confirmSize').checked=false;$('message').textContent='Connected: '+signName()}catch(e){$('message').textContent='Connection failed: '+e.message}finally{busy=false;buttons()}};
+$('connect').onclick=async()=>{if(busy)return;busy=true;buttons();try{let raw=await link.connect(navigator.bluetooth);info({power:raw[1]<=1?raw[1]:null,brightness:raw[2],orientation:raw[3]<=3?raw[3]:null});selectDesign(id());if(record()){let [w,h]=record().size.split('x').map(Number);$('confirmSize').checked=true;buttons();if($('identifyAuto').checked&&deviceInfo.power===1)await link.upload(Product.identify(w,h),true)}else $('confirmSize').checked=false;$('message').textContent='Connected: '+signName()}catch(e){$('message').textContent='Connection failed: '+e.message}finally{busy=false;buttons()}};
 $('disconnect').onclick=()=>run('Disconnecting…',async()=>{await link.disconnect();info(null);$('confirmSize').checked=false;$('message').textContent='Disconnected. Stored native programs keep running.'});
-$('register').onclick=()=>{if(!link.connected)return;let n=prompt('Name this sign and confirm physical panel size '+labelSize(c.width,c.height),signName());if(n?.trim()){inventory[id()]={name:n.trim(),size:c.width+'x'+c.height,config:clone(c)};stash('dendrdd.inventory.v03',inventory);$('confirmSize').checked=true;inventoryView();buttons()}};
+$('register').onclick=()=>{if(link.connected)openRegister(id())};
 $('send').onclick=()=>{if($('send').disabled||!confirm('Replace display on '+signName()+' with this '+labelSize(c.width,c.height)+' clock?'))return;remember();run('Uploading clock…',async()=>{$('message').textContent=await link.upload(plan)})};
 $('identify').onclick=()=>{if($('identify').disabled||!confirm('Replace current display on '+signName()+' with HELLO and a waving hand?'))return;remember();run('Identifying sign…',async()=>{$('message').textContent=await link.upload(Product.identify(c.width,c.height),true)})};
 for(let [key,op,value] of [['on',5,()=>1],['off',5,()=>0],['setBrightness',4,()=>+$('brightness').value],['setOrientation',12,()=>+$('orientation').value]])$(key).onclick=()=>run('Changing sign setting…',async()=>{info(await link.changeControl(op,value()));$('message').textContent='Setting confirmed.'});
@@ -61,4 +119,4 @@ $('iconName').onchange=()=>{$('iconColor').value=Product.DEFAULT_COLORS[$('iconN
 $('iconSize').value='Medium';$('iconColor').value=Product.DEFAULT_COLORS[$('iconName').value];$('openIcons').onclick=()=>{iconUpdate();$('iconsDialog').showModal()};$('closeIcons').onclick=()=>$('iconsDialog').close();
 $('sendIcon').onclick=()=>{if($('sendIcon').disabled||!confirm('Replace display on '+signName()+' with this icon?'))return;let p=iconPlan;remember();$('iconsDialog').close();run('Uploading icon…',async()=>{$('message').textContent=await link.upload(p,!p.clock)})};
 if(!PROFILES.some(([w,h])=>w===c.width&&h===c.height))c=defaults(64,20);
-setControls();inventoryView();setInterval(()=>{paint();if($('iconsDialog').open&&iconPlan)paintCanvas($('iconCanvas'),iconPlan.preview())},1000);
+if(designId&&inventory[designId])selectDesign(designId);else{designId=null;setControls();inventoryView()}setInterval(()=>{paint();if($('iconsDialog').open&&iconPlan)paintCanvas($('iconCanvas'),iconPlan.preview())},1000);
