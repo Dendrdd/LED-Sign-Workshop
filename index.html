@@ -95,21 +95,38 @@ button,select,input{min-height:42px}
 </style>
 </head>
 <body>
-<header><h1>Dendrdd LED Panel Workshop App</h1><small>Touch-first pixel editor · exact native resolution</small></header>
+<header><h1>Dendrdd LED Panel Workshop App</h1><small>Touch-first pixel editor · 22 native panel sizes</small></header>
 <main>
 <section class="panel">
  <div class="row" style="justify-content:space-between"><strong>Display size</strong><span class="note">Landscape · native pixels</span></div>
  <div class="row" style="margin-top:8px">
   <label for="deviceSize">Select your panel</label>
   <select id="deviceSize" style="flex:1;min-width:150px">
-   <option value="32x16">32 × 16 · compact panel</option>
-   <option value="48x24">48 × 24 · medium panel</option>
-   <option value="64x20">64 × 20 · Rayhome 20 × 64</option>
-   <option value="64x32">Tidbyt 64 × 32</option>
-   <option value="160x32">160 × 32 · Rayhome 32 × 160</option>
+   <option value="36x12">36 × 12</option>
+   <option value="48x12">48 × 12</option>
+   <option value="32x16">32 × 16</option>
+   <option value="64x16">64 × 16</option>
+   <option value="96x16">96 × 16</option>
+   <option value="144x16">144 × 16</option>
+   <option value="192x16">192 × 16</option>
+   <option value="64x20">64 × 20</option>
+   <option value="48x24">48 × 24</option>
+   <option value="64x24">64 × 24</option>
+   <option value="96x24">96 × 24</option>
+   <option value="144x24">144 × 24</option>
+   <option value="192x24">192 × 24</option>
+   <option value="240x24">240 × 24</option>
+   <option value="288x24">288 × 24</option>
+   <option value="64x32">64 × 32 · also Tidbyt</option>
+   <option value="96x32">96 × 32</option>
+   <option value="128x32">128 × 32</option>
+   <option value="160x32">160 × 32</option>
+   <option value="192x32">192 × 32</option>
+   <option value="224x32">224 × 32</option>
+   <option value="256x32">256 × 32</option>
   </select>
  </div>
- <p class="note">All profiles use landscape orientation. Artwork stays at native resolution; changing sizes centers the existing pixels without stretching.</p>
+ <p class="note">Select your sign’s pixel dimensions once; this browser remembers them. Favorites also save their own dimensions. Changing sizes centers the existing artwork without stretching.</p>
 </section>
 <section class="panel">
  <div class="row" style="justify-content:space-between"><strong>Artwork</strong><span class="note" id="dimensionLabel">32 × 16 pixels</span></div>
@@ -171,20 +188,25 @@ button,select,input{min-height:42px}
  </div>
  <div class="row" style="margin-top:8px">
   <input id="projectName" type="text" maxlength="80" placeholder="File / sign name (blank = use lettering)">
-  <button id="saveLibrary" class="primary">Save to library</button>
+  <button id="saveLibrary" class="primary">Save sign</button>
+  <button id="saveFavorite" class="primary">★ Save as favorite</button>
  </div>
  <div class="row" style="margin-top:8px">
   <select id="projectLibrary" style="flex:1;min-width:130px"><option value="">Saved signs on this phone</option></select>
-  <button id="openLibrary">Open</button><button id="deleteLibrary">Delete</button>
+  <button id="openLibrary">Open</button><button id="toggleFavorite" disabled>★ Make favorite</button><button id="deleteLibrary">Delete</button>
  </div>
  <div class="row" style="margin-top:8px">
   <label style="display:inline-flex;align-items:center;gap:5px">Import project file <input id="loadProject" type="file" accept=".json,application/json" style="max-width:170px"></label>
  </div>
- <p class="note">Downloads use the name above. Leave it blank to use the lettering as the filename. PNG and GIF exports use the selected panel's exact native dimensions.</p>
+ <p class="note">Downloads use the name above. Leave it blank to use the lettering as the filename. PNG and GIF exports use the selected panel's exact native dimensions. Starred favorites appear first and save their panel size, artwork and animation. Saved signs stay in this browser; use Download project for a separate backup.</p>
 </section>
 </main>
 <script>
-let W=32,H=16;
+const PANEL_SIZES=new Set(["36x12","48x12","32x16","64x16","96x16","144x16","192x16","64x20","48x24","64x24","96x24","144x24","192x24","240x24","288x24","64x32","96x32","128x32","160x32","192x32","224x32","256x32"]);
+const SIZE_KEY="ledWorkshopPanelSize";
+function readPanelSize(){try{const value=localStorage.getItem(SIZE_KEY);return PANEL_SIZES.has(value)?value:"32x16"}catch{return "32x16"}}
+let [W,H]=readPanelSize().split("x").map(Number);
+function rememberPanelSize(){const value=W+"x"+H;if(PANEL_SIZES.has(value))try{localStorage.setItem(SIZE_KEY,value)}catch{}}
 const BLACK="#000000";
 const colors=["#000000","#ffffff","#00d9ef","#ffe02a","#ff3b55","#246bff","#27df65","#ff941f","#b65cff","#ff79c6","#8b9ba7","#6b4423"];
 const font3={
@@ -232,7 +254,7 @@ let drawing=false,changed=false,placingText=false,cellSize=18;
 function setGridSize(n){cellSize=Math.max(3,Math.min(30,n));grid.style.setProperty("--cell",cellSize+"px")}
 function setDeviceSize(value){
  const [nextW,nextH]=value.split("x").map(Number);
- if(!nextW||!nextH||nextW<=nextH)return;
+ if(!PANEL_SIZES.has(value))return;
  if(nextW===W&&nextH===H)return;
  if(frames.some(hasPixels)&&!window.confirm(`Switch from ${W} × ${H} to ${nextW} × ${nextH}? Existing artwork will be centered; pixels outside the new panel will be clipped, and no stretching will occur.`)){
   document.getElementById("deviceSize").value=`${W}x${H}`;
@@ -247,7 +269,7 @@ function setDeviceSize(value){
   }
   return next;
  });
- W=nextW;H=nextH;active=Math.min(active,frames.length-1);undoStack=[];
+ W=nextW;H=nextH;rememberPanelSize();active=Math.min(active,frames.length-1);undoStack=[];
  drawGrid();
 }
 document.getElementById("deviceSize").addEventListener("change",e=>setDeviceSize(e.target.value));
@@ -496,12 +518,46 @@ document.getElementById("saveProject").onclick=()=>download(new Blob([JSON.strin
 const LIBKEY="ledWorkshopLibrary";
 const LEGACY_LIBKEY="ledWorkshop32x16Library";
 function getLibrary(){try{return {...JSON.parse(localStorage.getItem(LEGACY_LIBKEY)||"{}"),...JSON.parse(localStorage.getItem(LIBKEY)||"{}")}}catch{return {}}}
-function refreshLibrary(selectName=""){let lib=getLibrary(),sel=document.getElementById("projectLibrary");sel.innerHTML='<option value="">Saved signs on this phone</option>';Object.keys(lib).sort().forEach(name=>{let o=document.createElement("option");o.value=name;o.textContent=name;sel.appendChild(o)});if(selectName)sel.value=selectName}
-document.getElementById("saveLibrary").onclick=()=>{let name=getSignName();if(!name){alert("Enter a file name or lettering first.");return}let lib=getLibrary();lib[name]=projectData();try{localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary(name);alert("Saved to this phone's browser library.")}catch{alert("The browser couldn't save this project. Use Download project as a backup.")}};
-document.getElementById("openLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value,lib=getLibrary();if(!name||!lib[name])return;let j=lib[name];if(j.width&&j.height){W=j.width;H=j.height;document.getElementById("deviceSize").value=`${W}x${H}`}frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()};
-document.getElementById("deleteLibrary").onclick=()=>{let name=document.getElementById("projectLibrary").value;if(!name)return;let lib=getLibrary();delete lib[name];localStorage.setItem(LIBKEY,JSON.stringify(lib));refreshLibrary();};
+function syncFavoriteButton(){
+ const name=document.getElementById("projectLibrary").value, entry=getLibrary()[name], b=document.getElementById("toggleFavorite");
+ b.disabled=!entry;b.textContent=entry?.favorite?"☆ Remove favorite":"★ Make favorite";
+}
+function refreshLibrary(selectName=""){
+ const lib=getLibrary(),sel=document.getElementById("projectLibrary");
+ sel.innerHTML='<option value="">Saved signs on this phone</option>';
+ Object.keys(lib).sort((a,b)=>Number(Boolean(lib[b].favorite))-Number(Boolean(lib[a].favorite))||a.localeCompare(b)).forEach(name=>{
+ const o=document.createElement("option"),j=lib[name];o.value=name;o.textContent=(j.favorite?"★ ":"")+name+(j.width&&j.height?" · "+j.width+" × "+j.height:"");sel.appendChild(o)
+ });
+ if(selectName)sel.value=selectName;
+ syncFavoriteButton();
+}
+function storeLibrary(lib){
+ try{localStorage.setItem(LIBKEY,JSON.stringify(lib));localStorage.removeItem(LEGACY_LIBKEY);return true}catch{alert("The browser couldn't save this project. Use Download project as a backup.");return false}
+}
+function saveNamedSign(asFavorite){
+ const name=getSignName();if(!name){alert("Enter a sign name or lettering first.");return}
+ const lib=getLibrary();lib[name]={...projectData(),favorite:asFavorite||Boolean(lib[name]?.favorite)};
+ if(storeLibrary(lib)){document.getElementById("projectName").value=name;refreshLibrary(name);alert(asFavorite?"Saved as a favorite with your panel dimensions.":"Saved to this phone's browser library with your panel dimensions.")}
+}
+document.getElementById("saveLibrary").onclick=()=>saveNamedSign(false);
+document.getElementById("saveFavorite").onclick=()=>saveNamedSign(true);
+document.getElementById("projectLibrary").onchange=syncFavoriteButton;
+document.getElementById("toggleFavorite").onclick=()=>{
+ const name=document.getElementById("projectLibrary").value,lib=getLibrary();if(!name||!lib[name])return;
+ lib[name].favorite=!lib[name].favorite;if(storeLibrary(lib))refreshLibrary(name);
+};
+document.getElementById("openLibrary").onclick=()=>{
+ const name=document.getElementById("projectLibrary").value,lib=getLibrary();if(!name||!lib[name])return;
+ const j=lib[name];if(j.width&&j.height){W=j.width;H=j.height;document.getElementById("deviceSize").value=W+"x"+H;rememberPanelSize()}
+ frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];
+ document.getElementById("projectName").value=name;document.getElementById("duration").value=durations[0];drawGrid();syncFavoriteButton()
+};
+document.getElementById("deleteLibrary").onclick=()=>{
+ const name=document.getElementById("projectLibrary").value;if(!name)return;
+ const lib=getLibrary();delete lib[name];if(storeLibrary(lib))refreshLibrary();
+};
 refreshLibrary();
-document.getElementById("loadProject").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text());if(!Number.isInteger(j.width)||!Number.isInteger(j.height)||j.width<1||j.height<1||!Array.isArray(j.frames)||j.frames.some(a=>a.length!==j.width*j.height))throw Error();W=j.width;H=j.height;document.getElementById("deviceSize").value=`${W}x${H}`;frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()}catch{alert("That project file is not a valid LED Sign Workshop project.")}};
+document.getElementById("loadProject").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text());if(!Number.isInteger(j.width)||!Number.isInteger(j.height)||j.width<1||j.height<1||!Array.isArray(j.frames)||j.frames.some(a=>a.length!==j.width*j.height))throw Error();W=j.width;H=j.height;document.getElementById("deviceSize").value=`${W}x${H}`;rememberPanelSize();frames=j.frames;durations=j.durations||frames.map(()=>500);active=0;undoStack=[];drawGrid()}catch{alert("That project file is not a valid LED Sign Workshop project.")}};
 /* Minimal GIF89a encoder with a fixed 256-color RGB palette and LZW compression. */
 function gifEncode(){
  const palette=Array.from({length:256},(_,i)=>[i,i,i]); // replaced below by deterministic 3-3-2 palette
@@ -515,7 +571,7 @@ function gifEncode(){
  frames.forEach((f,fi)=>{
   let delay=Math.max(2,Math.round(durations[fi]/10));
   push(0x21,0xF9,4,0x04,delay&255,delay>>8,0,0);
-  push(0x2C,0,0,0,0,W,0,H,0,0);
+  push(0x2C,0,0,0,0,W&255,W>>8,H&255,H>>8,0);
   const min=8,clear=1<<min,end=clear+1;let dict=new Map();let codeSize=min+1,next=end+1;
   let codes=[clear],data=idxFrame(f),prefix=data[0];
   for(let k=1;k<data.length;k++){let sym=data[k],key=prefix+","+sym;if(dict.has(key)){prefix=dict.get(key)}else{codes.push(prefix);if(next<4096){dict.set(key,next++);if(next===(1<<codeSize)&&codeSize<12)codeSize++}else{codes.push(clear);dict.clear();codeSize=min+1;next=end+1}prefix=sym}}
