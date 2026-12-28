@@ -10,7 +10,7 @@ const header=(kind,layer,flags)=>concat(bytes(kind),zero(7),bytes(layer,flags),z
 const pack=pic=>{let out=[];for(let x=0;x<pic[0].length;x++)for(let y=0;y<pic.length;y+=8){let n=0;for(let z=y;z<Math.min(y+8,pic.length);z++)if(pic[z][x])n|=128>>(z-y);out.push(n);}return bytes(...out);};
 const rgb=c=>'#'+[8,4,0].map(k=>(((c>>k)&15)*17).toString(16).padStart(2,'0')).join('');
 const PALETTE={Green:0x0d0,Amber:0xb70,Orange:0xf80,Red:0xf33,Pink:0xf7b,Magenta:0xd2d,Purple:0x94f,Blue:0x58f,Cyan:0x0dd,Yellow:0xdd0,White:0xbbb,Gray:0x777};
-const PROFILES=[[32,16],[48,24],[64,16],[64,20],[160,32]], defaultHeight=w=>({32:16,48:24,64:20,160:32})[w], legacy=(w,h)=>w===32&&h===16||w===64&&h===20;
+const ORIGINAL_PROFILES=[[32,16],[48,24],[64,16],[64,20],[160,32]], PROFILES=[[32,16],[48,24],[64,16],[64,20],[160,32],[36,12],[48,12],[96,16],[144,16],[192,16],[64,24],[96,24],[144,24],[192,24],[240,24],[288,24],[64,32],[96,32],[128,32],[192,32],[224,32],[256,32]], defaultHeight=w=>({"32":16,"48":24,"64":20,"160":32,"36":12,"96":16,"144":16,"192":16,"240":24,"288":24,"128":32,"224":32,"256":32})[w], legacy=(w,h)=>w===32&&h===16||w===64&&h===20;
 const defaults=(width=64,height=defaultHeight(width))=>({width,height,fields:[true,true,true,false],colors:width!==32?[0x58f,0x58f,0x58f,0x58f,0x0d0,0x0d0,0x0d0,0x0d0]:[0x0dd,0xdd0,0xd2d,0xbbb,0x0d0,0xf80,0x777,0x58f],use24:false,blink:false,abbreviated:width!==32,calendarBottom:false,slim:false,ampm:true,largeTime:width!==32});
 const [WEEK,MONTH,DAY,YEAR,HOUR,MINUTE,COLON,AMPM]=[0,1,2,3,4,5,6,7];
 class Field{
@@ -56,12 +56,13 @@ if(marker){const mh=small?2:7;this.f[AMPM]=new Field(x,y+this.timeH-mh,mw,mh,c.c
 this.validate();
 }
 expanded(){
-const c=this.c,width=c.width,height=this.height,banner=width===160,n=c.fields.filter(Boolean).length;
+const c=this.c,width=c.width,height=this.height,banner=height===32&&width>=128,short=height===12,n=c.fields.filter(Boolean).length;
 this.f=Array(8).fill(null);this.slash=null;this.calendar=n>0;
 this.dateH=banner?(c.largeTime?8:10):(c.largeTime||height===16?5:7);
 if(height===16&&!c.largeTime)this.dateH=6;
-let dgap=banner?4:3;const showSlash=c.fields[MONTH]&&c.fields[DAY]&&!c.abbreviated;
-const desiredDigit=banner?11:6,desiredName=banner?30:width===64?17:14;
+if(short)this.dateH=5;
+let dgap=short?2:banner?4:3;const showSlash=c.fields[MONTH]&&c.fields[DAY]&&!c.abbreviated;
+const desiredDigit=short?5:banner?11:6,desiredName=short?12:banner?30:width===64?17:width>=96?24:14;
 let best=null;
 for(let dg=dgap;dg>=1;dg--)for(let dw=desiredDigit;dw>=4;dw--)for(let nw=desiredName;nw>=10;nw--){
 const widths=[nw,c.abbreviated?nw:dw*2,dw*2,dw*4],total=widths.reduce((s,v,i)=>s+(c.fields[i]?v:0),0)+Math.max(0,n-1)*dg+Number(showSlash),score=dw*desiredName+nw*desiredDigit+dg;
@@ -73,7 +74,7 @@ for(let i=0;i<4;i++){if(!c.fields[i])continue;const text=i===WEEK||i===MONTH&&c.
 if(text){const style=nameW>=16?'expanded':'compact';glyph=scaleGlyphs(fonts[(i===WEEK?'week_':'month_')+style],style==='expanded'?17:11,5,i===WEEK?7:12,nameW,this.dateH);}else glyph=this.dateDigits;
 this.f[i]=new Field(x,dateY,widths[i],this.dateH,c.colors[i],text?widths[i]:this.dateW,text?1:i===YEAR?4:2,glyph);x+=widths[i]+dgap;
 if(i===MONTH&&showSlash){const sw=dgap+1,pic=Array.from({length:this.dateH},()=>Array(sw).fill(false));for(let y=0;y<this.dateH;y++)pic[y][sw-1-Math.floor(y*sw/this.dateH)]=true;this.slash=new Field(x-dgap,dateY,sw,this.dateH,c.colors[MONTH],sw,1,pack(pic));x++;}}
-const sep=c.largeTime?1:2;this.timeH=this.calendar?height-this.dateH-sep:height-2;const y=this.calendar?(c.calendarBottom?0:this.dateH+sep):1,marker=!c.use24&&c.ampm,mh=banner||height===24?7:5,mw=marker?(banner?13:9):0,gap=banner?2:1,cw=banner?4:2;
+const sep=short||c.largeTime?1:2;this.timeH=this.calendar?height-this.dateH-sep:height-2;const y=this.calendar?(c.calendarBottom?0:this.dateH+sep):1,marker=!c.use24&&c.ampm,mh=banner||height===24?7:5,mw=marker?(banner?13:9):0,gap=banner?2:1,cw=banner?4:2;
 const available=Math.floor((width-cw-2*gap-(marker?mw+gap:0))/4),desired=banner?this.timeH+2:Math.floor((this.timeH*9+5)/10)+1;
 this.timeW=Math.min(available,desired);this.timeDigits=expandedDigits(this.timeW,this.timeH,c.slim);
 const tw=4*this.timeW+cw+gap*2+(marker?mw+gap:0);x=Math.floor((width-tw)/2);
@@ -98,4 +99,5 @@ function syncTime(t=new Date()){let yr=t.getFullYear();if(yr<2000||yr>2099)throw
 function packet(data,i,off,n){const b=concat(bytes(0),u32(data.length),u16(i),u16(n),data.slice(off,off+n));return wrap(concat(bytes(3),b,bytes(b.reduce((x,v)=>x^v,0))));}
 function packets(program,maxWrite){const data=literals(program);for(let size=Math.min(128,maxWrite-20);size>3;size--){let out=[];for(let i=0;i<data.length;i+=size)out.push(packet(data,i/size,i,Math.min(size,data.length-i)));if(out.every(b=>b.length<=maxWrite))return out;}throw Error('Bluetooth write limit too small');}
 class Decoder{constructor(){this.reset();}reset(){this.body=[];this.open=false;this.escaped=false;}feed(wire){const out=[];for(const x of wire){if(!this.open){if(x===1){this.open=true;this.body=[];this.escaped=false;}continue;}if(this.escaped){if(x<5||x>7){this.reset();continue;}this.body.push(x^4);this.escaped=false;}else if(x===2)this.escaped=true;else if(x===1){this.body=[];this.escaped=false;}else if(x===3){const b=this.body;this.reset();if(b.length>=2&&(b[0]*256+b[1])===b.length-2)out.push(bytes(...b.slice(2)));}else this.body.push(x);if(this.body.length>65537)this.reset();}return out;}}
-if(typeof module!=='undefined')module.exports={Plan,defaults,PALETTE,rgb,bytes,concat,u16,u32,crc32,wrap,literals,packets,Decoder,syncTime,query,announce,SERVICE,CHANNEL,PROFILES};
+if(typeof module!=='undefined')module.exports={Plan,defaults,PALETTE,rgb,bytes,concat,u16,u32,crc32,wrap,literals,packets,Decoder,syncTime,query,announce,SERVICE,CHANNEL,PROFILES,ORIGINAL_PROFILES};
+
