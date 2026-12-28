@@ -12,7 +12,7 @@ const Product=((core)=>{
 const {Plan,bytes,concat,u16,u32,wrap}=core;
 const cp=c=>JSON.parse(JSON.stringify(c));
 function theme(c,name){let out=cp(c);out.colors=THEMES[name].slice();return out;}
-function format(c,name){let out=cp(c),v=FORMATS[name];out.fields=v[0].map(Boolean);['use24','blink','abbreviated','calendarBottom','slim','ampm','largeTime'].forEach((k,i)=>out[k]=Boolean(v[i+1]));if(name==='Full calendar'&&out.width===32&&out.height===16)out.fields[3]=false;new Plan(out);return out;}
+function format(c,name){let out=cp(c),v=FORMATS[name];out.fields=v[0].map(Boolean);['use24','blink','abbreviated','calendarBottom','slim','ampm','largeTime'].forEach((k,i)=>out[k]=Boolean(v[i+1]));if(name==='Full calendar'&&((out.width===32&&out.height===16)||(out.width===36&&out.height===12)))out.fields[3]=false;new Plan(out);return out;}
 function timer(e,h,m,r,p,a=0){let t=[e,h,m,r,p,a];if(!t.every(Number.isInteger)||![0,1].includes(e)||h<0||h>23||m<0||m>59||r<0||r>127||![0,1].includes(p)||a<0||a>255)throw Error('Invalid timer.');return t;}
 function validateTimers(list,cap=4){if(list.length>cap)throw Error('Timer capacity: '+cap);for(let i=0;i<list.length;i++){let a=timer(...list[i]);if(!a[0])continue;for(let b of list.slice(i+1))if(b[0]&&a[1]===b[1]&&a[2]===b[2]&&(!a[3]||!b[3]||(a[3]&b[3])))throw Error('Overlapping enabled timers at the same time.');}return list.map(t=>t.slice());}
 function parseTimers(m){if(m.length<2||m[0]!==11||m.length!==2+6*m[1])throw Error('Unexpected timer response. No timer write allowed.');let out=[];for(let i=2;i<m.length;i+=6)out.push(timer(...m.slice(i,i+6)));return out;}
@@ -42,3 +42,4 @@ return {program:()=>raster(img,other),c:{width:w,height:h},height:h};
 return {THEMES,THEME_LABELS,FORMATS,FORMAT_LABELS,ICONS,DEFAULT_COLORS,ICON_COLORS,PLACEMENTS,SIZES,theme,format,timer,validateTimers,parseTimers,timerQuery,timerCommand,quickTest,control,IconPlan,identify};
 })(typeof module!=='undefined'?require('./model.js'):{Plan,defaults,bytes,concat,u16,u32,wrap,query,announce,syncTime});
 if(typeof module!=='undefined')module.exports=Product;
+
