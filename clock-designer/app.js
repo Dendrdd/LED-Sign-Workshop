@@ -13,7 +13,7 @@ function optlist(select,values){select.replaceChildren(...values.map(v=>{let o=d
 function button(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
 function check(id,label,container){let l=document.createElement('label');l.className='check';let i=document.createElement('input');i.type='checkbox';i.id=id;l.append(i,document.createTextNode(label));container.append(l);return i}
 const themeButtons={},formatButtons={};
-for(let [k,label] of Object.entries(Product.THEME_LABELS)){let b=button(label,()=>{c=Product.theme(c,k);setControls()});b.setAttribute('aria-label','Color theme: '+label);themeButtons[k]=b;$('themes').append(b)}
+for(let [k,label] of Object.entries(Product.THEME_LABELS)){let b=button(label,()=>{c=Product.theme(c,k);setControls()});b.setAttribute('aria-label','Color theme: '+label);let swatches=document.createElement('span');swatches.className='themeSwatches';swatches.setAttribute('aria-hidden','true');for(const color of [Product.THEMES[k][0],Product.THEMES[k][4]]){let dot=document.createElement('span');dot.style.backgroundColor=rgb(color);swatches.append(dot)}b.append(swatches);themeButtons[k]=b;$('themes').append(b)}
 for(let [k,label] of Object.entries(Product.FORMAT_LABELS)){let b=button(label,()=>{try{c=Product.format(c,k);setControls()}catch(e){$('error').textContent=e.message}});b.setAttribute('aria-label','Clock format: '+label);formatButtons[k]=b;$('formats').append(b)}
 const equalConfig=(a,b)=>a.width===b.width&&a.height===b.height&&JSON.stringify(a.fields)===JSON.stringify(b.fields)&&JSON.stringify(a.colors)===JSON.stringify(b.colors)&&opts.every(([k])=>a[k]===b[k]);
 function refreshPresetSelection(){
