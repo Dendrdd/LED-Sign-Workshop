@@ -3,11 +3,11 @@
 The panel selector and sign registration now include 22 native landscape resolutions:
 - 12 pixels high: 36, 48
 - 16 pixels high: 32, 64, 96, 144, 192
-- 20 pixels high: 64 (legacy; manufacturer representative indicated it may no longer be produced)
+- 20 pixels high: 64
 - 24 pixels high: 48, 64, 96, 144, 192, 240, 288
 - 32 pixels high: 64, 96, 128, 160, 192, 224, 256
 
-Source: CoolLED1248 product catalog (https://www.coolled1248.com/products/) and manufacturer representative's confirmation reported by Dave. All 22 are enabled for normal native clock, identification and icon uploads using existing physical-size confirmation. Newly added sizes are hardware-unverified. For 36×12, Whole Story omits the year to preserve readable time and date. Other optional fields and side-by-side icons must fit, as before. Registered designs and existing five profiles are preserved; no changes to timer or power commands. Other platform downloads remain at their previous versions.
+Source: CoolLED product information (https://www.coolled1248.com/products/). All 22 are enabled for normal native clock, identification and icon uploads using existing physical-size confirmation. Newly added sizes are hardware-unverified. For 36×12, Whole Story omits the year to preserve readable time and date. Other optional fields and side-by-side icons must fit, as before. Registered designs and existing five profiles are preserved; no changes to timer or power commands. Other platform downloads remain at their previous versions.
 
 ## Software validation
 - 2,112 format/theme combinations; 594 centered icon programs; 22 identification programs, with packet length and reconstructed encoded payload verified.
