@@ -38,14 +38,14 @@ We are curious about who is exploring LED signs and what they would like to do w
 
 If you have a minute, we'd love your answers to any of these informal questions:
 
-1. **What brings you here?** Sign owner, prospective owner, DIY enthusiast, developer, researcher/educator, manufacturer or vendor, or something else?
+1. **Which best describes you?** CoolLED sign owner, owner of another brand of LED sign, developer, manufacturer or vendor, prospective owner, or other (select as many as apply).
 2. **Where are you visiting from?** Country or broad region (optional).
 3. **What is your experience with LED signs?** New to them, casual user, experienced hobbyist, or professional?
 4. **What signs do you use or plan to use?** Brand, model or panel size, if known.
 5. **What would you most like to do?** Custom clocks, artwork, animations, Wi-Fi control, smart-home integration, weather and reminders, or something else?
 6. **What would make your signs more useful?** A missing feature, a frustrating limitation, a project idea, or a discovery you'd like to share.
 
-[Share your answers in GitHub Issues](https://github.com/Dendrdd/LED-Sign-Workshop/issues/new?title=LED%20Workshop%20visitor%20feedback) (public), or use the contact details in our [research notebook](DEVELOPER-NOTES.md) if you prefer to respond privately. All questions are optional. Please do not include sensitive personal information. This is informal feedback, not a commercial mailing list or a representative research survey.
+[Share your answers in GitHub Issues](https://github.com/Dendrdd/LED-Sign-Workshop/issues/new?title=LED%20Workshop%20visitor%20feedback) (public), or use the contact details in our [research notebook](DEVELOPER-NOTES.md) if you prefer to respond privately. Dr. Dave Dulany welcomes direct contact from everyone, regardless of brand, experience or commercial affiliation. Even if you don't answer these questions, please feel free to reach out and introduce yourself, ask a question or share something you've learned. All questions are optional. Please do not include sensitive personal information. This is informal feedback, not a commercial mailing list or a representative research survey.
 
 ## Curious about what else these signs can do?
 
