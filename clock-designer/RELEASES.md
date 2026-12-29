@@ -1,4 +1,4 @@
-# Dendrdd Clock Designer — Public releases
+# Dendrdd Clock Designer — Current matched release
 
 December 28, 2026
 
@@ -12,15 +12,23 @@ Feel free to [contact me through GitHub](https://github.com/Dendrdd) or [open an
 
 — Dave (Dendrdd)
 
-The project owner reported that Android v0.14 worked correctly after full testing on all of his existing LED signs. That is the recommended hardware-tested build. Newer packages are available for public evaluation; this report does not establish their physical hardware compatibility.
+## Current public downloads
 
-| Platform | Recommended or prior release | Newer public build |
-|---|---|---|
-| Android | [v0.14 APK](downloads/Dendrdd_Clock_Designer_v0.14.apk) · [source](downloads/Dendrdd_Clock_Designer_Source_v0.14.zip) | [v0.15 APK](downloads/Dendrdd_Clock_Designer_v0.15.apk) · [source](downloads/Dendrdd_Clock_Designer_Source_v0.15.zip) |
-| Web / iPhone-compatible browser | [v0.4 ZIP](downloads/Dendrdd_Clock_Designer_Web_v0.4.zip) | [v0.6 ZIP](downloads/Dendrdd_Clock_Designer_Web_v0.6.zip) |
-| Raspberry Pi | [v0.7.1 ZIP](downloads/Dendrdd_Clock_Designer_Pi_v0.7.1.zip) | [v0.8.0 ZIP](downloads/Dendrdd_Clock_Designer_Pi_v0.8.0.zip) |
-| CoolLED developer SDK | [v0.7.1 ZIP](downloads/Dendrdd_CoolLED_SDK_v0.7.1.zip) | [v0.8.0 ZIP](downloads/Dendrdd_CoolLED_SDK_v0.8.0.zip) |
+| Platform | Current version |
+|---|---|
+| Android | [v0.16 APK](downloads/Dendrdd_Clock_Designer_v0.16.apk) · [source](downloads/Dendrdd_Clock_Designer_Source_v0.16.zip) |
+| Web / compatible iPhone browser | [Live v0.6.1 web app](https://dendrdd.github.io/LED-Sign-Workshop/clock-designer/) · [ZIP](downloads/Dendrdd_Clock_Designer_Web_v0.6.1.zip) |
+| Raspberry Pi | [v0.8.1 ZIP](downloads/Dendrdd_Clock_Designer_Pi_v0.8.1.zip) |
+| Developer SDK | [v0.8.0 ZIP](downloads/Dendrdd_CoolLED_SDK_v0.8.0.zip) |
 
-[Open the live web app](https://dendrdd.github.io/LED-Sign-Workshop/clock-designer/) · [SHA-256 checksums](downloads/SHA256SUMS.txt)
+All three apps expose the same 22 panel sizes, 18 color themes (including the RGB color combinations), 12 clock formats (including field and option values), and native clock, inventory, icon, device control and scheduling functions. Web Bluetooth requires a compatible browser. Android visual layout was rebuilt to bring the designer first, show the counts and theme swatches, and collapse custom controls. Raspberry Pi uses the same sorted panel catalog, color-pair swatches, and a corrected installer validation for 22 sizes.
 
-The hardware test confirmation applies specifically to Android v0.14 and the owner's signs. The web/iPhone, Pi, SDK and Android v0.15 packages are not claimed to have passed the same physical tests. Earlier internal prototypes are not part of this consolidated public release. Private signing material is not distributed.
+## Validation and release control
+
+The Android v0.16 package was newly compiled, aligned, and signed with the existing certificate and versionCode 16. All 4,752 theme/format/profile combinations passed the Android software regression. Matching names, dimensions, color values and format flags were compared across all three sources, and all 30 visible preset labels were confirmed present in the new APK. Web v0.6 source tests passed; Pi v0.8.0's 43 software tests passed before the v0.8.1 UI-only and installer-check changes. The v0.8.1 Python syntax and install-script syntax were checked; physical Pi and phone UI testing of the exact new releases is still pending. Earlier Android builds were tested by the owner on his existing LED signs; those results do not certify this new build or all 22 sizes.
+
+Only the current packages are linked and distributed from the main branch. Older downloads were removed from the current catalog. Git history and previously downloaded copies may still exist.
+
+[Release manifest](release-manifest.json) · [SHA-256 checksums](downloads/SHA256SUMS.txt)
+
+Future releases must check actual visible controls against the shared web catalog, run platform regressions, verify the signed APK and archive contents, and update all public links together. Do not publish a mismatched or old archive. Private signing material is not distributed.
