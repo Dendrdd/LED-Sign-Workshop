@@ -2,6 +2,16 @@
 
 December 28, 2026
 
+## A note from the developer
+
+I created Dendrdd Clock Designer for CoolLED sign owners who want to design their own everyday clocks rather than use the holiday-themed clocks currently offered in the CoolLED1248 app.
+
+I asked CoolLED to add more plain, customizable clock options. My impression from our discussions was that the company did not see much demand for them. I believed there was an audience for everyday shelf and desk clocks, so I decided to develop this independent application myself.
+
+Feel free to [contact me through GitHub](https://github.com/Dendrdd) or [open an issue](https://github.com/Dendrdd/LED-Sign-Workshop/issues) if you have any questions or suggestions.
+
+— Dave (Dendrdd)
+
 The project owner reported that Android v0.14 worked correctly after full testing on all of his existing LED signs. That is the recommended hardware-tested build. Newer packages are available for public evaluation; this report does not establish their physical hardware compatibility.
 
 | Platform | Recommended or prior release | Newer public build |
