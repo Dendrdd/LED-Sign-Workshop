@@ -4,6 +4,8 @@
 
 Have you gone down the rabbit hole of trying to control an LED sign from something other than its original phone app? So have we. If you have spent hours searching for documentation, comparing controllers or experimenting with Bluetooth, you are in good company. We hope this notebook saves someone else a little time, and we would genuinely like to hear what you have learned.
 
+[View the one-page public research mind map (PDF)](LED-RESEARCH-MIND-MAP.pdf) for a visual overview of our six research branches, current validation status and next experiments.
+
 ## Why we started
 
 This is an independent, noncommercial retirement hobby led by Dr. Dave Dulany, a retired business school academic with a doctorate specializing in information systems. The objective is to keep learning, build useful everyday displays, and enjoy practical experimentation. We are not affiliated with CoolLED, Waveshare or any other hardware vendor.
@@ -100,6 +102,12 @@ We would especially like to hear from anyone who has:
 [Open an issue or start a conversation on GitHub](https://github.com/Dendrdd/LED-Sign-Workshop/issues). Feel free to introduce yourself, ask a question, or share a link. If you prefer a private conversation, email [Dr. Dave Dulany](mailto:drdavedulany@gmail.com). Please avoid sharing private correspondence, credentials or sensitive device information in public issues.
 
 A suggested starting point: What equipment did you use? What were you trying to accomplish? What worked, what didn't, and what do you still want to find out?
+
+### An invitation to hardware manufacturers and suppliers
+
+We also welcome contact from vendors, engineers and product developers who have equipment or documentation that may be particularly well suited to this research. If you offer programmable LED panels, HUB75 controllers, ESP32 development boards, Bluetooth or Wi-Fi connectivity products, or other practical tools for independent display projects, we would be interested in hearing about them.
+
+Technical documentation, model recommendations, compatibility information and offers of evaluation hardware or demonstration samples are all welcome. Any evaluation would be independent, without a promise of endorsement, commercial purchase, positive review or publication. We will continue to distinguish observed results from untested claims. Please use the contact options above.
 
 Whether you are new to LED signage or have years of experience, you are welcome here. We are not trying to sell anything; we are fellow hobbyists who enjoy learning from one another.
 
