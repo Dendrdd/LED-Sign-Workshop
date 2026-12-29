@@ -29,7 +29,7 @@ Want a simple, readable everyday clock instead of a holiday-themed clock? That i
 
 **[Open the Clock Designer and downloads](https://dendrdd.github.io/LED-Sign-Workshop/clock-designer/)** · [Android, web and Raspberry Pi release information](clock-designer/RELEASES.md)
 
-The current Android release has been tested on our own CoolLED signs. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
+Android v0.16 was tested on our own CoolLED signs; v0.17 adds the bundled README and optional survey links without changing clock or Bluetooth logic. Physical confirmation of the updated build is pending. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
 
 ### 🎨 [Create your own LED artwork and animations](https://dendrdd.github.io/LED-Sign-Workshop/)
 
