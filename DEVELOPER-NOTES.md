@@ -79,6 +79,10 @@ We have not yet completed a fair side-by-side comparison. We would like to make 
 
 Useful references: [Clock Designer release notes and validation](clock-designer/RELEASES.md) and [Waveshare RGB matrix controller documentation](https://docs.waveshare.com/ESP32-S3-RGB-Matrix). Other projects and model-specific references are welcome.
 
+## Acknowledging the people who came before us
+
+A sincere thank-you to the original developers, independent experimenters, and open-source contributors who have explored LED sign control and shared their projects, code, documentation and discoveries publicly. Earlier community work gives newcomers a place to start and helps all of us ask better questions. If you were involved in one of those projects, we would be especially delighted to hear from you, learn about your experience and give your work appropriate credit. We also welcome links to original projects so that readers can find and acknowledge their authors.
+
 ## Have you been down the same rabbit hole? Let's compare notes.
 
 We would especially like to hear from anyone who has:
