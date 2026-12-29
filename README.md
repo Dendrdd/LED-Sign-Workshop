@@ -2,9 +2,11 @@
 
 ## Get more out of your CoolLED signs
 
-Already own a CoolLED sign? Get more value from the display you paid for, without buying another sign. You can use it for much more than the built-in selections. You're in the right place.
+Already own a CoolLED sign? **Get more value from the LED sign you already own. Go beyond the built-in choices and let your imagination lead the way!**
 
 Design your own everyday clock, create custom pixel artwork and animated GIFs, or explore new ways to control your existing LED displays. These are freely available tools from an independent, noncommercial DIY project for fellow LED sign enthusiasts.
+
+**[Take our optional one-minute visitor survey](https://docs.google.com/forms/d/e/1FAIpQLSeWGFRQ8HUgzxoCWd7X7e4WUFUwSlKvQbmwTPlPBJvUanbz0w/viewform?usp=publish-editor)** — tell us your country, interests, and what you would like to do with your LED signs. All questions are optional; responses are private.
 
 ## Try our free tools
 
@@ -50,16 +52,9 @@ Make something personal for your sign, whether it's a name, birthday greeting, s
 
 We are curious about who is exploring LED signs and what they would like to do with them. Whether you're a first-time sign owner, experienced hobbyist, developer, researcher, or someone working in the LED industry, your perspective is welcome.
 
-If you have a minute, we'd love your answers to any of these informal questions:
+**[Take the Visitor Survey](https://docs.google.com/forms/d/e/1FAIpQLSeWGFRQ8HUgzxoCWd7X7e4WUFUwSlKvQbmwTPlPBJvUanbz0w/viewform?usp=publish-editor)** or open [VISITOR-SURVEY.md](VISITOR-SURVEY.md) for details. Tell us whether you own CoolLED or another brand, develop software, work for a manufacturer, or are just curious. Share your country, equipment, interests, suggestions, or an optional contact email. This is informal feedback, not a commercial mailing list or a representative research survey. No sign-in is required; every question is optional and answers are collected privately.
 
-1. **Which best describes you?** CoolLED sign owner, owner of another brand of LED sign, developer, manufacturer or vendor, prospective owner, or other (select as many as apply).
-2. **Where are you visiting from?** Country or broad region (optional).
-3. **What is your experience with LED signs?** New to them, casual user, experienced hobbyist, or professional?
-4. **What signs do you use or plan to use?** Brand, model or panel size, if known.
-5. **What would you most like to do?** Custom clocks, artwork, animations, Wi-Fi control, smart-home integration, weather and reminders, or something else?
-6. **What would make your signs more useful?** A missing feature, a frustrating limitation, a project idea, or a discovery you'd like to share.
-
-[Share your answers in GitHub Issues](https://github.com/Dendrdd/LED-Sign-Workshop/issues/new?title=LED%20Workshop%20visitor%20feedback) (public), or use the contact details in our [research notebook](DEVELOPER-NOTES.md) if you prefer to respond privately. Dr. Dave Dulany welcomes direct contact from everyone, regardless of brand, experience or commercial affiliation. Even if you don't answer these questions, please feel free to reach out and introduce yourself, ask a question or share something you've learned. All questions are optional. Please do not include sensitive personal information. This is informal feedback, not a commercial mailing list or a representative research survey.
+Dr. Dave Dulany welcomes direct contact from everyone, regardless of brand, experience or commercial affiliation. Even if you don't answer the survey, feel free to introduce yourself, ask a question, or share something you've learned via [GitHub Issues](https://github.com/Dendrdd/LED-Sign-Workshop/issues) (public) or the contact details in our [research notebook](DEVELOPER-NOTES.md).
 
 ## Curious about what else these signs can do?
 
