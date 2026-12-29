@@ -2,7 +2,7 @@
 
 ## Get more out of your CoolLED signs
 
-Own a CoolLED sign and wish you could do a little more with it? You're in the right place.
+Already own a CoolLED sign? Get more value from the display you paid for, without buying another sign. You can use it for much more than the built-in selections. You're in the right place.
 
 Design your own everyday clock, create custom pixel artwork and animated GIFs, or explore new ways to control your existing LED displays. These are freely available tools from an independent, noncommercial DIY project for fellow LED sign enthusiasts.
 
@@ -17,6 +17,14 @@ Want a simple, readable everyday clock instead of a holiday-themed clock? That i
 - Preview your design before connecting a sign.
 - Send a native clock to a compatible CoolLED sign using its existing Bluetooth controller; no hardware modification is required for this workflow.
 
+**See a few example clock designs:**
+
+<img src="previews/clock-64x20.png" alt="64 by 20 clock, green time and blue date" width="310"> <img src="previews/clock-48x24.png" alt="48 by 24 clock, warm amber time and date" width="310">
+
+<img src="previews/clock-160x32.png" alt="160 by 32 wide clock, cyan time and white date" width="630">
+
+*Software-rendered examples from our current clock designer. The time is illustrative; these are not hardware photographs.*
+
 **[Open the Clock Designer and downloads](https://dendrdd.github.io/LED-Sign-Workshop/clock-designer/)** · [Android, web and Raspberry Pi release information](clock-designer/RELEASES.md)
 
 The current Android release has been tested on our own CoolLED signs. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
@@ -29,6 +37,12 @@ Make something personal for your sign, whether it's a name, birthday greeting, s
 - Create and preview multi-frame animations.
 - Export PNG images or animated GIFs for import through a compatible sign app.
 - Save your projects so you can return to them later.
+
+**A couple of our LED animation projects:**
+
+<img src="previews/chicken-dinner.gif" alt="Animated pixel chicken with Winner Winner Chicken Dinner message" width="400"> <img src="previews/elf-bowling.gif" alt="Animated pixel elf bowling" width="200">
+
+*These are software previews of our LED artwork projects, not photographs of physical signs.*
 
 **[Open the LED Artwork & Animation Workshop](https://dendrdd.github.io/LED-Sign-Workshop/)**
 
