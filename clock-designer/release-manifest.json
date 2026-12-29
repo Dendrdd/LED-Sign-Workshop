@@ -15,12 +15,14 @@
   "sha256": {
     "Dendrdd_Clock_Designer_Pi_v0.8.1.zip": "d88795e59587c2a15bf4dbe686042a31c5d37514bf599710074430d6f728b4d1",
     "Dendrdd_Clock_Designer_Source_v0.16.zip": "7476636cb74fcfb15f476be5cb8fb4f4e63f7d3e0c9a765aa493279517d79b36",
-    "Dendrdd_Clock_Designer_Web_v0.6.1.zip": "d7905d0e76ac7a297927ffdbddf6539b9d7ef0fba35d624a7d8df038eaa602ee",
+    "Dendrdd_Clock_Designer_Web_v0.6.1.zip": "94239e7c835a3ea95658cd82754d58020a49da5f4f453ccedc8b0e3b0f058090",
     "Dendrdd_Clock_Designer_v0.16.apk": "919c60ea3ee18fd864c5026dcc2450431fd1dd4d61d731998ef3ed3e0cc4fc53",
     "Dendrdd_CoolLED_SDK_v0.8.0.zip": "5acc39c10d9c6bb66f5f9faabcfc70022d53cb246ca9d64541c5c1fa101ffc0d"
   },
   "validation": {
-    "software": "cross-platform catalog entries and Android regression verified",
-    "hardware": "new release pending independent hardware and visible-screen validation"
+    "software": "all 22 panel dimensions, 18 theme names and RGB values, and 12 format names and field/flag values identical in published sources; Android 4752 combinations passed; Pi 43 tests passed; web full regression and live UI selections passed",
+    "android": "v0.16 tested and approved by Dave, 2026-12-28",
+    "web": "v0.6.1 live browser controls verified; BLE hardware still requires compatible browser and physical sign",
+    "raspberryPi": "v0.8.1 software tests passed; physical Pi UI and sign test not independently performed"
   }
 }
