@@ -5,6 +5,11 @@ const stored=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{ret
 const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const clone=v=>JSON.parse(JSON.stringify(v)),labelSize=(w,h)=>w+' × '+h;
 const inventory=stored('dendrdd.inventory.v03',{}),layouts=stored('dendrdd.layouts.v03',{}),designs=stored('dendrdd.designs.v03',{});
+let currentStep=1,offlineMode=false,clockAcknowledged=false,helloAck=null,helloSeen=null;
+const STEP_COLORS=["#8bbdff","#ffc36e","#c8a5ff","#79e19b","#74d9dc"];
+function helloKey(){return link.connected&&designId===id()&&$("confirmSize").checked? id()+":"+c.width+"x"+c.height:null}
+function helloVerified(){let key=helloKey();return !!key&&helloSeen===key&&helloAck===key}
+function clearHello(){helloAck=helloSeen=null;$("helloResult").textContent=""}
 let designId=stored('dendrdd.lastSelected.v04',null),registerTarget=null;
 let c=stored('dendrdd.current.v03',defaults(64,20)),plan=null,busy=false,deviceInfo=null,iconPlan=null,scheduleAddress=null,original=[],timers=[],editIndex=-1,quickOff=null;
 const capable=window.isSecureContext&&!!navigator.bluetooth?.requestDevice;
@@ -35,7 +40,7 @@ function persist(){if(plan){layouts[c.width+'x'+c.height]=clone(c);if(designReco
 function setControls(){$('size').value=c.width+'x'+c.height;c.fields.forEach((v,i)=>$('field'+i).checked=v);for(let [k] of opts)$(k).checked=c[k];syncColors();$('confirmText').textContent='My sign is physically '+labelSize(c.width,c.height)+' pixels.';render()}
 function paintCanvas(canvas,p){let h=p.length,w=p[0].length;canvas.width=w;canvas.height=h;canvas.style.aspectRatio=w+' / '+h;let ctx=canvas.getContext('2d');ctx.fillStyle='#050806';ctx.fillRect(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[y][x]){ctx.fillStyle=rgb(p[y][x]);ctx.fillRect(x,y,1,1)}}
 function paint(){if(plan)paintCanvas($('screen'),plan.preview());else paintCanvas($('screen'),Array.from({length:c.height},()=>Array(c.width).fill(0)))}
-function render(){try{plan=new Plan(c);$('error').textContent=''}catch(e){plan=null;$('error').textContent=e.message}$('previewLabel').textContent='LIVE PREVIEW • '+labelSize(c.width,c.height);$('sizeStatus').textContent=(ORIGINAL_PROFILES.some(([w,h])=>w===c.width&&h===c.height)?(c.width===64&&c.height===16?'Existing profile; hardware test pending.':'Existing profile.'):('New catalog profile. Uploads enabled; physical hardware verification pending.'+(c.width===36&&c.height===12?' Whole Story omits the year to fit.':'')));$('confirmText').textContent='My sign is physically '+labelSize(c.width,c.height)+' pixels.';syncColors();refreshPresetSelection();paint();persist();buttons()}
+function render(){clockAcknowledged=false;try{plan=new Plan(c);$('error').textContent=''}catch(e){plan=null;$('error').textContent=e.message}$('previewLabel').textContent='LIVE PREVIEW • '+labelSize(c.width,c.height);$('sizeStatus').textContent=(ORIGINAL_PROFILES.some(([w,h])=>w===c.width&&h===c.height)?(c.width===64&&c.height===16?'Existing profile; hardware test pending.':'Existing profile.'):('New catalog profile. Uploads enabled; physical hardware verification pending.'+(c.width===36&&c.height===12?' Whole Story omits the year to fit.':'')));$('confirmText').textContent='My sign is physically '+labelSize(c.width,c.height)+' pixels.';syncColors();refreshPresetSelection();paint();persist();buttons()}
 function inventoryView(){
  let root=$('inventory');root.replaceChildren();
  for(const [key,r] of Object.entries(inventory).sort((a,b)=>a[1].name.localeCompare(b[1].name))){
@@ -82,21 +87,22 @@ $('saveRegister').onclick=()=>{
  if(key===designId||link.connected&&id()===key){selectDesign(key);$('confirmSize').checked=link.connected&&id()===key}
  $('registerDialog').close();inventoryView();buttons()
 }
-function buttons(){let active=link.connected&&!busy&&designId===id(),confirmed=$('confirmSize').checked&&(record()?.size===undefined||record().size===c.width+'x'+c.height);$('connect').disabled=busy||!capable||link.connected;$('disconnect').disabled=busy||!link.device;$('working').hidden=!busy;$('send').disabled=!active||!confirmed||!plan;$('identify').disabled=!active||!confirmed;for(let id of ['register','on','off','setBrightness','setOrientation','sync','refresh','schedule','scheduleTop'])$(id).disabled=!active;$('sendIcon').disabled=!active||!confirmed||!iconPlan;$('size').disabled=busy;$('confirmSize').disabled=busy;$('device').textContent=link.connected?signName()+' • '+(record()?.size||'Unregistered'):'No sign connected.';for(let b of $('inventory').querySelectorAll('button'))b.disabled=busy}
+function buttons(){if(!link.connected||helloAck&&helloAck!==helloKey())clearHello();let active=link.connected&&!busy&&designId===id(),confirmed=$('confirmSize').checked&&(record()?.size===undefined||record().size===c.width+'x'+c.height);$('connect').disabled=busy||!capable||link.connected;$('disconnect').disabled=busy||!link.device;$('working').hidden=!busy;$('send').disabled=!active||!confirmed||!helloVerified()||!plan;$('identify').disabled=!active||!confirmed||deviceInfo?.power===0;$('helloSeen').disabled=!active||!confirmed||helloAck!==helloKey()||!helloAck||helloVerified();$('helloSeen').textContent=helloVerified()?'✓ Sign confirmed':'I see HELLO and the waving hand';$('helloGate').hidden=!link.connected;for(let id of ['register','on','off','setBrightness','setOrientation','sync','refresh','schedule','scheduleTop'])$(id).disabled=!active;$('sendIcon').disabled=!active||!confirmed||!iconPlan;$('size').disabled=busy;$('confirmSize').disabled=busy;$('device').textContent=link.connected?signName()+' • '+(record()?.size||'Unregistered'):'No sign connected.';for(let b of $('inventory').querySelectorAll('button'))b.disabled=busy;updateWizard()}
 function info(d){deviceInfo=d;$('powerStatus').textContent='Power: '+(d?.power===1?'ON':d?.power===0?'OFF':'Unknown')+' • Brightness: '+(d?.brightness??'?');if(d){$('brightness').value=d.brightness;if(d.orientation!==null)$('orientation').value=d.orientation}}
 async function run(label,fn){if(busy)return false;busy=true;buttons();$('message').textContent=label;try{await fn();return true}catch(e){$('message').textContent='Stopped: '+e.message;return false}finally{busy=false;buttons()}}
 function remember(){let k=id();if(!k||k!==designId)return;inventory[k]={name:record()?.name||link.device.name||'LED sign',size:c.width+'x'+c.height,config:clone(c)};stash('dendrdd.inventory.v03',inventory);stash('dendrdd.lastSelected.v04',k);inventoryView()}
-$('size').onchange=()=>{let [w,h]=$('size').value.split('x').map(Number);c=clone(layouts[w+'x'+h]||defaults(w,h));$('confirmSize').checked=false;setControls()};$('confirmSize').onchange=buttons;
+$('size').onchange=()=>{let [w,h]=$('size').value.split('x').map(Number);c=clone(layouts[w+'x'+h]||defaults(w,h));$('confirmSize').checked=false;setControls()};$('confirmSize').onchange=()=>{if(!$('confirmSize').checked)clearHello();buttons()};
 $('reset').onclick=()=>{c=defaults(c.width,c.height);setControls()};
 $('saveDesign').onclick=()=>{if(!plan)return;let n=prompt('Save design name',c.width+'x'+c.height+' clock');if(!n?.trim())return;if(designs[n]&&!confirm('Replace saved design?'))return;designs[n]=clone(c);stash('dendrdd.designs.v03',designs)};
 $('loadDesign').onclick=()=>{let all=Object.keys(designs);let n=prompt('Enter saved design name:\n'+all.join('\n'));if(n&&designs[n]){c=clone(designs[n]);$('confirmSize').checked=false;setControls()}};
 $('browserHelp').textContent=capable?'Choose your own sign from the Bluetooth device picker.':'Preview mode. Web Bluetooth requires a compatible browser and secure context.';
 $('identifyAuto').checked=stored('dendrdd.identify.v03',false);$('identifyAuto').onchange=()=>stash('dendrdd.identify.v03',$('identifyAuto').checked);
-$('connect').onclick=async()=>{if(busy)return;busy=true;buttons();try{let raw=await link.connect(navigator.bluetooth);info({power:raw[1]<=1?raw[1]:null,brightness:raw[2],orientation:raw[3]<=3?raw[3]:null});selectDesign(id());if(record()){let [w,h]=record().size.split('x').map(Number);$('confirmSize').checked=true;buttons();if($('identifyAuto').checked&&deviceInfo.power===1)await link.upload(Product.identify(w,h),true)}else $('confirmSize').checked=false;$('message').textContent='Connected: '+signName()}catch(e){$('message').textContent='Connection failed: '+e.message}finally{busy=false;buttons()}};
+$('connect').onclick=async()=>{if(busy)return;clearHello();busy=true;buttons();try{let raw=await link.connect(navigator.bluetooth);info({power:raw[1]<=1?raw[1]:null,brightness:raw[2],orientation:raw[3]<=3?raw[3]:null});selectDesign(id());$('confirmSize').checked=false;offlineMode=false;clockAcknowledged=false;$('message').textContent='Connected: '+signName()+'. Check the size and send the required HELLO test.';showWizard(2)}catch(e){$('message').textContent='Connection failed: '+e.message}finally{busy=false;buttons()}};
 $('disconnect').onclick=()=>run('Disconnecting…',async()=>{await link.disconnect();info(null);$('confirmSize').checked=false;$('message').textContent='Disconnected. Stored native programs keep running.'});
 $('register').onclick=()=>{if(link.connected)openRegister(id())};
-$('send').onclick=()=>{if($('send').disabled||!confirm('Replace display on '+signName()+' with this '+labelSize(c.width,c.height)+' clock?'))return;remember();run('Uploading clock…',async()=>{$('message').textContent=await link.upload(plan)})};
-$('identify').onclick=()=>{if($('identify').disabled||!confirm('Replace current display on '+signName()+' with HELLO and a waving hand?'))return;remember();run('Identifying sign…',async()=>{$('message').textContent=await link.upload(Product.identify(c.width,c.height),true)})};
+$('send').onclick=()=>{if(currentStep!==4||$('send').disabled||!confirm('Replace display on '+signName()+' with this '+labelSize(c.width,c.height)+' clock?'))return;remember();clockAcknowledged=false;run('Uploading clock…',async()=>{const result=await link.upload(plan);$('message').textContent=result;$('sendResult').textContent=result;clockAcknowledged=true;showWizard(5)})};
+$('identify').onclick=()=>{if($('identify').disabled||!confirm('Replace current display on '+signName()+' with HELLO and a waving hand?'))return;clearHello();const key=helloKey();remember();run('Sending HELLO…',async()=>{const result=await link.upload(Product.identify(c.width,c.height),true);if(key&&key===helloKey()){helloAck=key;$('helloResult').textContent='Look at your sign. Confirm that you see HELLO and the waving hand.'}$('message').textContent=result})};
+$('helloSeen').onclick=()=>{if(!$('helloSeen').disabled&&helloAck&&helloAck===helloKey()){helloSeen=helloAck;buttons()}};
 for(let [key,op,value] of [['on',5,()=>1],['off',5,()=>0],['setBrightness',4,()=>+$('brightness').value],['setOrientation',12,()=>+$('orientation').value]])$(key).onclick=()=>run('Changing sign setting…',async()=>{info(await link.changeControl(op,value()));$('message').textContent='Setting confirmed.'});
 $('sync').onclick=()=>run('Synchronizing clock…',async()=>{await link.synchronize();$('message').textContent='Sign clock synchronized.'});$('refresh').onclick=()=>run('Reading status…',async()=>{info(await link.readInfo());$('message').textContent='Status refreshed.'});
 function labelTimer(t){let [e,h,m,r,p]=t,days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];return (e?'Enabled':'Disabled')+' • '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' • '+(p?'ON':'OFF')+' • '+(r===0?'Once':r===127?'Every day':r===31?'Weekdays':r===96?'Weekends':days.filter((_,i)=>r&(1<<i)).join(' '))}
@@ -118,6 +124,42 @@ function iconUpdate(){try{iconPlan=new Product.IconPlan(c,$('iconName').value,$(
 $('iconName').onchange=()=>{$('iconColor').value=Product.DEFAULT_COLORS[$('iconName').value];iconUpdate()};for(let id of ['iconPlace','iconSize','iconColor'])$(id).onchange=iconUpdate;
 $('iconSize').value='Medium';$('iconColor').value=Product.DEFAULT_COLORS[$('iconName').value];$('openIcons').onclick=()=>{iconUpdate();$('iconsDialog').showModal()};$('closeIcons').onclick=()=>$('iconsDialog').close();
 $('sendIcon').onclick=()=>{if($('sendIcon').disabled||!confirm('Replace display on '+signName()+' with this icon?'))return;let p=iconPlan;remember();$('iconsDialog').close();run('Uploading icon…',async()=>{$('message').textContent=await link.upload(p,!p.clock)})};
+
+const STEP_NAMES=['Find sign','Check size & say HELLO','Choose clock','Preview & start','Enjoy your clock'];
+function showWizard(n){
+ currentStep=Math.max(1,Math.min(5,n));
+ for(let i=1;i<=5;i++)$('page'+i).hidden=i!==currentStep;
+ if(currentStep===3)$('designPreviewSlot').append($('previewBlock'));else if(currentStep===4)$('reviewPreviewSlot').append($('previewBlock'));
+ $('stepReadout').textContent='Step '+currentStep+' of 5 · '+STEP_NAMES[currentStep-1];
+ $('stepProgress').value=currentStep;$('stepProgress').style.accentColor=STEP_COLORS[currentStep-1];$('stepReadout').style.color=STEP_COLORS[currentStep-1];
+ updateWizard();
+ if(window.scrollTo)window.scrollTo({top:0,behavior:'auto'});
+}
+function updateWizard(){
+ const active=link.connected&&designId===id();
+ const confirmed=$('confirmSize').checked&&(!record()?.size||record().size===c.width+'x'+c.height);
+ $('connectionBadge').textContent=busy?'Bluetooth working…':active?'Connected: '+signName():offlineMode?'Offline preview':'Not connected';
+ $('connectionBadge').style.color=active&&!busy?'var(--accent)':'var(--muted)';
+ $('back').disabled=busy;$('back').hidden=currentStep===1;
+ $('forward').hidden=currentStep===5||(currentStep===4&&active);
+ $('forward').disabled=busy||currentStep===1&&!active&&!offlineMode||currentStep===2&&(active?(!confirmed||!helloVerified()):!offlineMode)||currentStep===3&&(!plan||active&&!helloVerified());
+ $('forward').textContent=currentStep===1?'Check sign size ›':currentStep===2?'Choose my clock ›':currentStep===3?'Preview clock ›':'Finish offline preview ›';
+ $('offline').disabled=busy||active;$('correctRegistration').disabled=!active||busy;$('returnRegular').disabled=busy;$('finishDisconnect').disabled=busy||!link.device;
+ $('another').disabled=busy;
+ $('uploadNotice').textContent=active?(confirmed?'Sending replaces the current display and synchronizes the clock.':'Return to Step 2 to confirm the physical panel size.'):'Offline preview only. Go back to Step 1 and connect a sign before sending.';
+ $('reviewSummary').textContent=[labelSize(c.width,c.height)+' pixels · '+(c.use24?'24-hour':'12-hour')+' time · '+(c.slim?'Slim block':'Bold block'),$('themeTitle').textContent,$('formatTitle').textContent,active?'Target: '+signName():'No physical sign connected'].join(String.fromCharCode(10));
+ $('finishResult').textContent=clockAcknowledged?'✓ The sign acknowledged the clock program. Verify it on the physical sign.':'Preview complete. No successful clock upload was confirmed.';
+}
+$('correctRegistration').onclick=()=>{if(link.connected)openRegister(id())};
+$('offline').onclick=()=>{if(busy||link.connected)return;offlineMode=true;clockAcknowledged=false;showWizard(2)};
+$('back').onclick=()=>{if(!busy)showWizard(currentStep-1)};
+$('forward').onclick=()=>{if(!$('forward').disabled)showWizard(currentStep+1)};
+$('finishDisconnect').onclick=()=>$('disconnect').onclick();
+$('another').onclick=()=>{if(!busy){clockAcknowledged=false;showWizard(1)}};
+$('returnRegular').onclick=async()=>{if(busy)return;if(!confirm('Disconnect Bluetooth and return to your regular sign app? This does not restore an overwritten display. Open CoolLED1248 and resend your previous program.'))return;if(link.device)await $('disconnect').onclick();offlineMode=false;showWizard(1);$('message').textContent='Open CoolLED1248 and resend your preferred display.'};
+
 if(!PROFILES.some(([w,h])=>w===c.width&&h===c.height))c=defaults(64,20);
 if(designId&&inventory[designId])selectDesign(designId);else{designId=null;setControls();inventoryView()}setInterval(()=>{paint();if($('iconsDialog').open&&iconPlan)paintCanvas($('iconCanvas'),iconPlan.preview())},1000);
 
+
+showWizard(1);

@@ -1,10 +1,10 @@
 {
-  "release": "2026-12-29-community-documentation",
+  "release": "2027-01-02-guided-1.1",
   "versions": {
-    "android": "0.17",
-    "androidVersionCode": 17,
-    "web": "0.6.2",
-    "raspberryPi": "0.8.2",
+    "android": "1.1",
+    "androidVersionCode": 110,
+    "web": "1.1",
+    "raspberryPi": "1.1.0",
     "sdk": "0.8.0"
   },
   "catalog": {
@@ -13,16 +13,16 @@
     "clockFormats": 12
   },
   "sha256": {
-    "Dendrdd_Clock_Designer_Pi_v0.8.2.zip": "c3d674cf763ab47f98fefeee023829f371b445043fb98da28a647552577fb9eb",
-    "Dendrdd_Clock_Designer_Source_v0.17.zip": "2a71c181426a9cb3ee8416a0cdb7f2bba0402dbbdf27d839ff9b634f32c155d9",
-    "Dendrdd_Clock_Designer_Web_v0.6.2.zip": "d598345f94b74ba9ea20b9330e8dcf1c10fc2b6579844ee699fb71fd3f63f567",
-    "Dendrdd_Clock_Designer_v0.17.apk": "e2ec7322637ee1affa3f897afc66e35035632717a08482866cecf8105ce926a0",
+    "Dendrdd_Clock_Designer_v1.1.apk": "babf7578be9e60588eedf1f7a01da64add3dd4d7efc32a2863502cd49c541ac4",
+    "Dendrdd_Clock_Designer_Source_v1.1.zip": "da8254193111c88428a1b1249c4cc4c765379bae8867592b006abe48be473da4",
+    "Dendrdd_Clock_Designer_Pi_v1.1.0.zip": "b2115d45d3a000fa2c2754b3973c1b10b31b772c6a0d03541bd1ee16938fa949",
+    "Dendrdd_Clock_Designer_Web_v1.1.zip": "a292f88c5cd2d66ff4ca4c7d2b345cdef305ae4589ec14db81f87b8b083b2bde",
     "Dendrdd_CoolLED_SDK_v0.8.0.zip": "5acc39c10d9c6bb66f5f9faabcfc70022d53cb246ca9d64541c5c1fa101ffc0d"
   },
   "validation": {
-    "software": "Android 4752 theme/format/profile combinations and protocol tests passed; Pi 43 tests passed; seven web regression suites passed. Current documentation controls added; same signing certificate verified. All downloaded packages include workshop README and optional visitor survey.",
-    "android": "v0.16 owner-tested Dec 28; v0.17 rebuilt and signature verified, physical confirmation pending",
-    "web": "v0.6.2 software regressions passed; physical BLE not independently tested",
-    "raspberryPi": "v0.8.2 all 43 tests passed; physical Pi and sign validation pending"
+    "android": "Compiled, aligned, signed with same certificate as 1.0. Eight JVM model/protocol tests passed; 4752 configurations. No Android device UI tests.",
+    "web": "All eight Node regression scripts passed, including mocked mandatory HELLO and physical confirmation gate; not live browser or hardware tested.",
+    "raspberryPi": "46 software tests passed; no physical Raspberry Pi or sign tested.",
+    "ios": "Apple-compatible web browser only; not native iOS or physically tested."
   }
 }

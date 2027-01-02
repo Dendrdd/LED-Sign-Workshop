@@ -12,7 +12,7 @@ Design your own everyday clock, create custom pixel artwork and animated GIFs, o
 
 ### 🕒 [Design your own clock](https://dendrdd.github.io/LED-Sign-Workshop/clock-designer/)
 
-Want a simple, readable everyday clock instead of a holiday-themed clock? That is what inspired this project.
+For people who want an everyday clock they can customize with more information than the CoolLED app offers.
 
 - Choose your display size, colors, clock layout and date options.
 - Try 18 themes and 12 clock formats, with support for 22 display sizes in the current software.
@@ -29,7 +29,7 @@ Want a simple, readable everyday clock instead of a holiday-themed clock? That i
 
 **[Open the Clock Designer and downloads](https://dendrdd.github.io/LED-Sign-Workshop/clock-designer/)** · [Android, web and Raspberry Pi release information](clock-designer/RELEASES.md)
 
-Android v0.16 was tested on our own CoolLED signs; v0.17 adds the bundled README and optional survey links without changing clock or Bluetooth logic. Physical confirmation of the updated build is pending. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
+Android v1.1, web v1.1 and Raspberry Pi v1.1.0 share five color-coded guided steps with required HELLO and waving-hand identification before the first clock upload after connecting. The software tests passed; physical confirmation of the updated builds is pending. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
 
 ### 🎨 [Create your own LED artwork and animations](https://dendrdd.github.io/LED-Sign-Workshop/)
 
