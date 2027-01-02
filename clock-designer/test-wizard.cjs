@@ -33,10 +33,13 @@ function launch(){
  el.forward.onclick();assert.equal(el.page5.hidden,false);assert.match(el.finishResult.textContent,/No successful/);
  el.another.onclick();assert.equal(el.page1.hidden,false);
  get("link.device={id:'mock',name:'Bedroom',gatt:{connected:true}};link.channel={};link.verified=true;selectDesign('mock');offlineMode=false;showWizard(2)");
- assert(el.forward.disabled);el.confirmSize.checked=true;el.confirmSize.onchange();assert(el.forward.disabled);assert(el.helloSeen.disabled);
+ assert(el.forward.disabled);assert(!el.identify.disabled);assert(el.helloSeen.disabled);
+ get("deviceInfo={power:0};buttons()");assert(el.identify.disabled);assert(!el.setupPower.hidden);assert(!el.setupPower.disabled);
+ get("link.changeControl=async()=>({power:1,brightness:40,orientation:0})");el.setupPower.onclick();await new Promise(r=>setTimeout(r,0));assert(!el.identify.disabled);assert(el.setupPower.hidden);
+ 
  get("link.upload=async()=>{throw Error('HELLO rejected')}");el.identify.onclick();await new Promise(r=>setTimeout(r,0));assert(el.forward.disabled);assert(el.helloSeen.disabled);
- get("link.upload=async()=> 'Display uploaded'");el.identify.onclick();await new Promise(r=>setTimeout(r,0));assert(el.forward.disabled);assert(!el.helloSeen.disabled);el.helloSeen.onclick();assert(!el.forward.disabled);
- el.forward.onclick();el.forward.onclick();assert.equal(el.page4.hidden,false);assert(!el.send.disabled);
+ get("link.upload=async()=> 'Display uploaded'");el.identify.onclick();await new Promise(r=>setTimeout(r,0));assert(el.forward.disabled);assert(!el.helloSeen.disabled);el.helloSeen.onclick();assert(!el.page3.hidden);assert(!el.forward.disabled);
+ el.forward.onclick();assert.equal(el.page4.hidden,false);assert(!el.send.disabled);
  get("link.upload=async()=>{throw Error('mock rejected')}");
  el.send.onclick();await new Promise(r=>setTimeout(r,0));assert.equal(el.page4.hidden,false);assert.match(el.message.textContent,/Stopped: mock rejected/);
  get("link.upload=async()=> 'Clock uploaded! Check the physical sign.'");
@@ -45,5 +48,8 @@ function launch(){
  el.another.onclick();get("showWizard(2)");el.size.value='64x20';el.size.onchange();
  assert(el.forward.disabled);assert(el.send.disabled);
  get("link.verified=false;buttons()");assert(el.send.disabled);
- console.log('PASS: five sequential steps, offline path, size gating, upload failure stays on preview, successful ACK advances to finish, changed size and lost connection block upload.');
+ get("link.device={id:'mock2',name:'Other',gatt:{connected:true}};link.channel={};link.verified=true;selectDesign('mock2');showWizard(2)");assert(el.helloSeen.disabled);assert(!el.identify.disabled);
+ get("link.upload=async()=>{link.verified=false;link.device=null;throw Error('lost connection')}");el.identify.onclick();await new Promise(r=>setTimeout(r,0));assert(!el.page1.hidden);assert(el.send.disabled);
+ get("link.device={id:'mock3',name:'Other',gatt:{connected:true}};link.channel={};link.verified=true;selectDesign('mock3');showWizard(2);link.onGone()");assert(!el.page1.hidden);assert(el.send.disabled);
+ console.log('PASS: one-action size/HELLO, power-on recovery, ACK + visual confirmation, automatic design transition, offline preview, changed size and lost connection recover safely.');
 })().catch(e=>{console.error(e);process.exit(1)})

@@ -29,7 +29,7 @@ For people who want an everyday clock they can customize with more information t
 
 **[Open the Clock Designer and downloads](https://dendrdd.github.io/LED-Sign-Workshop/clock-designer/)** · [Android, web and Raspberry Pi release information](clock-designer/RELEASES.md)
 
-Android v1.1, web v1.1 and Raspberry Pi v1.1.0 share five color-coded guided steps with required HELLO and waving-hand identification before the first clock upload after connecting. The software tests passed; physical confirmation of the updated builds is pending. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
+Android v1.2, web v1.2 and Raspberry Pi v1.2.0 repair the connected-sign workflow: a single size-and-HELLO action, direct power-on recovery, and visual confirmation that opens clock design. The software tests passed; physical confirmation of the updated builds is pending. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
 
 ### 🎨 [Create your own LED artwork and animations](https://dendrdd.github.io/LED-Sign-Workshop/)
 

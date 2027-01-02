@@ -29,7 +29,7 @@ Want a simple, readable everyday clock instead of a holiday-themed clock? That i
 
 **[Open the Clock Designer and downloads](https://dendrdd.github.io/LED-Sign-Workshop/clock-designer/)** · [Android, web and Raspberry Pi release information](https://github.com/Dendrdd/LED-Sign-Workshop/blob/main/clock-designer/RELEASES.md)
 
-Android v1.1, web v1.1 and Raspberry Pi v1.1.0 share the guided setup with mandatory sign identification. Physical confirmation of the updated builds is pending. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
+Android v1.2, web v1.2 and Raspberry Pi v1.2.0 share a repaired guided connection flow with mandatory sign identification. Physical confirmation of the updated builds is pending. Compatibility with every supported size and model has not been established. Direct Bluetooth control in the web version requires a compatible browser and device; on iPhone, see the Bluefy guidance on the download page.
 
 ### 🎨 [Create your own LED artwork and animations](https://dendrdd.github.io/LED-Sign-Workshop/)
 

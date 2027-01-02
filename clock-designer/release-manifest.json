@@ -1,10 +1,10 @@
 {
-  "release": "2027-01-02-guided-1.1",
+  "release": "2027-01-02-connection-flow-repair-1.2",
   "versions": {
-    "android": "1.1",
-    "androidVersionCode": 110,
-    "web": "1.1",
-    "raspberryPi": "1.1.0",
+    "android": "1.2",
+    "androidVersionCode": 120,
+    "web": "1.2",
+    "raspberryPi": "1.2.0",
     "sdk": "0.8.0"
   },
   "catalog": {
@@ -13,16 +13,16 @@
     "clockFormats": 12
   },
   "sha256": {
-    "Dendrdd_Clock_Designer_v1.1.apk": "babf7578be9e60588eedf1f7a01da64add3dd4d7efc32a2863502cd49c541ac4",
-    "Dendrdd_Clock_Designer_Source_v1.1.zip": "da8254193111c88428a1b1249c4cc4c765379bae8867592b006abe48be473da4",
-    "Dendrdd_Clock_Designer_Pi_v1.1.0.zip": "b2115d45d3a000fa2c2754b3973c1b10b31b772c6a0d03541bd1ee16938fa949",
-    "Dendrdd_Clock_Designer_Web_v1.1.zip": "a292f88c5cd2d66ff4ca4c7d2b345cdef305ae4589ec14db81f87b8b083b2bde",
+    "Dendrdd_Clock_Designer_v1.2.apk": "77c00127ee4c5b6d9666b9b31a7fd65a5f7aefe9c429adb9bab38ece43ba5a4a",
+    "Dendrdd_Clock_Designer_Source_v1.2.zip": "d820e440527030d1c9f18302d60ec53c7d557b6900b805ffa6f744e3b9fe5a8f",
+    "Dendrdd_Clock_Designer_Pi_v1.2.0.zip": "983bf176ab12bb10d77ccca29963eeea95e01f9d30e4b010109115383b47be03",
+    "Dendrdd_Clock_Designer_Web_v1.2.zip": "ca5f7beb29738300e11ab08877aff69c52d5aecb4f694916c7409ca1e644743c",
     "Dendrdd_CoolLED_SDK_v0.8.0.zip": "5acc39c10d9c6bb66f5f9faabcfc70022d53cb246ca9d64541c5c1fa101ffc0d"
   },
   "validation": {
-    "android": "Compiled, aligned, signed with same certificate as 1.0. Eight JVM model/protocol tests passed; 4752 configurations. No Android device UI tests.",
-    "web": "All eight Node regression scripts passed, including mocked mandatory HELLO and physical confirmation gate; not live browser or hardware tested.",
-    "raspberryPi": "46 software tests passed; no physical Raspberry Pi or sign tested.",
+    "android": "API 35 compiled, aligned and signed with certificate matching v1.1; nine JVM entry points passed including SetupFlowTest. No phone or sign UI test.",
+    "web": "All eight Node regression scripts passed. Focused mocked wizard tests exercise recovery and required HELLO. No physical browser/BT test.",
+    "raspberryPi": "48 software tests passed, including one-action identification and off-screen recovery. No physical sign test.",
     "ios": "Apple-compatible web browser only; not native iOS or physically tested."
   }
 }
